@@ -20,7 +20,9 @@ watch(
 async function save() {
   saving.value = true;
   try {
-    const { response } = await api.POST("/skills/level", { body: { name: props.name, level: choice.value } });
+    const { response } = await api.POST("/skills/level", {
+      body: { name: props.name, level: choice.value },
+    });
     if (response.ok) saved.value = choice.value;
   } catch {
     // The server is down or restarting; picking again retries.
@@ -40,7 +42,9 @@ async function save() {
       :aria-label="`Your level in ${name}`"
       @change="save"
     >
-      <option v-for="value in levels" :key="value" :value="value">{{ value || "—" }}</option>
+      <option v-for="value in levels" :key="value" :value="value">
+        {{ value || "—" }}
+      </option>
     </select>
   </span>
 </template>

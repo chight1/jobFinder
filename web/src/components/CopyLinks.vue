@@ -1,5 +1,12 @@
 <script setup lang="ts">
-import { computed, nextTick, onUnmounted, ref, useTemplateRef, watch } from "vue";
+import {
+  computed,
+  nextTick,
+  onUnmounted,
+  ref,
+  useTemplateRef,
+  watch,
+} from "vue";
 import { announce } from "../announce";
 
 // The best postings' links, one per line, to paste somewhere in one go. A split button: the main part
@@ -11,7 +18,11 @@ const SAVED_KEY = "jobs.copy";
 
 type Choice = number | "all";
 const choice = ref<Choice>(remembered());
-const custom = ref<number | "">(typeof choice.value === "number" && !isPreset(choice.value) ? choice.value : "");
+const custom = ref<number | "">(
+  typeof choice.value === "number" && !isPreset(choice.value)
+    ? choice.value
+    : "",
+);
 const open = ref(false);
 const copied = ref(false);
 const root = useTemplateRef("root");
@@ -26,7 +37,9 @@ function isPreset(count: number) {
 function remembered(): Choice {
   try {
     const saved = JSON.parse(localStorage.getItem(SAVED_KEY) ?? "null");
-    return saved === "all" || (Number.isInteger(saved) && saved > 0) ? saved : 3;
+    return saved === "all" || (Number.isInteger(saved) && saved > 0)
+      ? saved
+      : 3;
   } catch {
     return 3;
   }
@@ -40,11 +53,14 @@ watch(choice, (value) => {
 const label = computed(() => {
   if (copied.value) return "Copied";
   if (choice.value === "all") return "Copy all links";
-  return choice.value === 1 ? "Copy top link" : `Copy top ${choice.value} links`;
+  return choice.value === 1
+    ? "Copy top link"
+    : `Copy top ${choice.value} links`;
 });
 
 async function copyLinks() {
-  const urls = choice.value === "all" ? props.urls : props.urls.slice(0, choice.value);
+  const urls =
+    choice.value === "all" ? props.urls : props.urls.slice(0, choice.value);
   try {
     await navigator.clipboard.writeText(urls.join("\n"));
     copied.value = true;
@@ -60,7 +76,8 @@ function pick(value: Choice) {
   close();
 }
 function pickCustom() {
-  if (Number.isInteger(custom.value) && (custom.value as number) > 0) pick(custom.value as number);
+  if (Number.isInteger(custom.value) && (custom.value as number) > 0)
+    pick(custom.value as number);
 }
 
 // The menu closes on a pick, on Escape (focus goes back to the arrow) and on a click anywhere else.
@@ -68,7 +85,9 @@ async function toggle() {
   open.value = !open.value;
   if (open.value) {
     await nextTick();
-    menu.value?.querySelector<HTMLElement>("[aria-checked='true'], .chosen")?.focus();
+    menu.value
+      ?.querySelector<HTMLElement>("[aria-checked='true'], .chosen")
+      ?.focus();
   }
 }
 function close(refocus = false) {
@@ -84,7 +103,9 @@ onUnmounted(() => document.removeEventListener("pointerdown", outside));
 
 <template>
   <div ref="root" class="split-button">
-    <button type="button" :disabled="!urls.length" @click="copyLinks">{{ label }}</button>
+    <button type="button" :disabled="!urls.length" @click="copyLinks">
+      {{ label }}
+    </button>
     <button
       ref="arrow"
       type="button"
@@ -93,8 +114,16 @@ onUnmounted(() => document.removeEventListener("pointerdown", outside));
       :aria-expanded="open"
       aria-label="How many links to copy"
       @click="toggle"
-    >▾</button>
-    <div v-if="open" ref="menu" class="menu" role="menu" @keydown.esc="close(true)">
+    >
+      ▾
+    </button>
+    <div
+      v-if="open"
+      ref="menu"
+      class="menu"
+      role="menu"
+      @keydown.esc="close(true)"
+    >
       <button
         v-for="count in PRESETS"
         :key="count"
@@ -102,8 +131,17 @@ onUnmounted(() => document.removeEventListener("pointerdown", outside));
         role="menuitemradio"
         :aria-checked="choice === count"
         @click="pick(count)"
-      >Top {{ count }}</button>
-      <button type="button" role="menuitemradio" :aria-checked="choice === 'all'" @click="pick('all')">All</button>
+      >
+        Top {{ count }}
+      </button>
+      <button
+        type="button"
+        role="menuitemradio"
+        :aria-checked="choice === 'all'"
+        @click="pick('all')"
+      >
+        All
+      </button>
       <form class="menu-custom" @submit.prevent="pickCustom">
         <input
           v-model.number="custom"

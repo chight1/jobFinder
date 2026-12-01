@@ -48,16 +48,31 @@ def test_an_unbuilt_app_says_so(cfg, gaz, tmp_path):
 
 
 def test_the_vue_app_types_match_the_api(client, tmp_path):
-    """web/src/api/schema.d.ts is generated from the API's schema. A change to the API without
-    `npm run types` (server running) fails here, before the Vue app can call an endpoint that is not there."""
+    """web/src/api/schema.d.ts is generated from the API's schema, then formatted with Prettier's
+    defaults, as `npm run types` does. A change to the API without `npm run types` (server running)
+    fails here, before the Vue app can call an endpoint that is not there."""
     web = ROOT / "web"
+    node = shutil.which("node") or "node"
     schema = tmp_path / "openapi.json"
     schema.write_text(client.get("/api/openapi.json").text, encoding="utf-8")
     generated = tmp_path / "schema.d.ts"
-    subprocess.run(
-        [shutil.which("node") or "node", str(web / "node_modules" / "openapi-typescript" / "bin" / "cli.js"),
-         str(schema), "-o", str(generated)],
-        check=True, capture_output=True, cwd=web,
-    )
+    generate = [
+        node,
+        str(web / "node_modules" / "openapi-typescript" / "bin" / "cli.js"),
+        str(schema),
+        "-o",
+        str(generated),
+    ]
+    format_it = [
+        node,
+        str(web / "node_modules" / "prettier" / "bin" / "prettier.cjs"),
+        "--no-config",
+        "--write",
+        str(generated),
+    ]
+    for command in (generate, format_it):
+        subprocess.run(command, check=True, capture_output=True, cwd=web)
     committed = (web / "src" / "api" / "schema.d.ts").read_text(encoding="utf-8")
-    assert generated.read_text(encoding="utf-8") == committed, "schema.d.ts is stale: run npm run types in web/"
+    assert generated.read_text(encoding="utf-8") == committed, (
+        "schema.d.ts is stale: run npm run types in web/"
+    )

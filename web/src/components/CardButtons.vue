@@ -31,6 +31,8 @@ async function press(button: CardButton) {
       :title="button.hint"
       :disabled="busy"
       @click="press(button)"
-    >{{ button.label }}</button>
+    >
+      {{ button.label }}
+    </button>
   </div>
 </template>

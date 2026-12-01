@@ -21,21 +21,21 @@ Each job goes down this path once, the night it first appears. Code rules cut th
 
 Python 3.12, one package named jobfinder, one SQLite file and one command-line entry point. Python fits because its scraping libraries are mature.
 
-| Module | Job | Libraries |
-| --- | --- | --- |
-| cli | Commands: init, nightly, collect, discover, process, rescore, reextract, packet, serve | standard library |
-| config | Reads config.toml (settings, weights, schedule) and profile.toml (the candidate's skills, pay floor and commutable cities) | tomllib |
-| db | Schema, migrations, queries. SQLite in WAL mode (write-ahead logging), so the list page can read while the nightly run writes | sqlite3 |
-| fetch | The only door to the network: per-site rate limits, retries, backoff, raw-page cache | httpx |
-| collectors | One module per collector type, all with the same interface | httpx, selectolax, feedparser |
-| browser | The browser-only sites | Playwright with headless Chromium |
-| discover | Finds company boards in the Common Crawl and Wayback Machine indexes | httpx |
-| rules | Code removal rules and the queue score | GeoNames city and country lists |
-| dedupe | Merges sightings into jobs | datasketch (MinHash) |
-| llm | Talks to the local model and validates its output | httpx, pydantic |
-| score | Formula scoring | standard library |
-| web | The list page: a JSON API and the Vue app it serves | FastAPI with Pydantic models, uvicorn; Vue 3, TypeScript, Vite, Vue Router, openapi-fetch, Vitest |
-| packets | Application packets | llm |
+| Module     | Job                                                                                                                           | Libraries                                                                                         |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| cli        | Commands: init, nightly, collect, discover, process, rescore, reextract, packet, serve                                        | standard library                                                                                  |
+| config     | Reads config.toml (settings, weights, schedule) and profile.toml (the candidate's skills, pay floor and commutable cities)    | tomllib                                                                                           |
+| db         | Schema, migrations, queries. SQLite in WAL mode (write-ahead logging), so the list page can read while the nightly run writes | sqlite3                                                                                           |
+| fetch      | The only door to the network: per-site rate limits, retries, backoff, raw-page cache                                          | httpx                                                                                             |
+| collectors | One module per collector type, all with the same interface                                                                    | httpx, selectolax, feedparser                                                                     |
+| browser    | The browser-only sites                                                                                                        | Playwright with headless Chromium                                                                 |
+| discover   | Finds company boards in the Common Crawl and Wayback Machine indexes                                                          | httpx                                                                                             |
+| rules      | Code removal rules and the queue score                                                                                        | GeoNames city and country lists                                                                   |
+| dedupe     | Merges sightings into jobs                                                                                                    | datasketch (MinHash)                                                                              |
+| llm        | Talks to the local model and validates its output                                                                             | httpx, pydantic                                                                                   |
+| score      | Formula scoring                                                                                                               | standard library                                                                                  |
+| web        | The list page: a JSON API and the Vue app it serves                                                                           | FastAPI with Pydantic models, uvicorn; Vue 3, TypeScript, Vite, Vue Router, openapi-fetch, Vitest |
+| packets    | Application packets                                                                                                           | llm                                                                                               |
 
 **Files on disk**
 
@@ -50,18 +50,18 @@ Python 3.12, one package named jobfinder, one SQLite file and one command-line e
 
 One SQLite file. A **sighting** is one place a posting was seen; a **job** is the real position behind one or more sightings.
 
-| Table | Columns | Holds |
-| --- | --- | --- |
-| sources | id (slug), name, collector, config (JSON), enabled, min_delay_s, daily_cap, backoff_until, fail_streak, cursor, last_run_at, last_status | One row per source from sources.csv |
-| companies | id, ats, slug, extra (JSON: Workday host, tenant, site), found_via, tier, last_checked_at, last_job_count, dead_streak | One row per company board on a hiring system |
-| sightings | id, source_id, external_id, url (canonical, unique), title, company_raw, location_raw, posted_at, description, desc_hash, source_fields (JSON), first_seen_at, last_seen_at, job_id | One row per place a posting was seen |
-| jobs | id, company_norm, title_norm, city_norm, primary_sighting_id, stage, removal_rule, removal_quote, prescore, facts (JSON), prompt_version, score, score_parts (JSON), reason_line, badges, status, status_at, follow_up_on, first_seen_at, japanese_override | One row per real position |
-| dupe_pairs | job_a, job_b, title_sim, desc_sim, verdict, decided_by | Borderline duplicates waiting for the model |
-| company_aliases | alias_norm, company_norm | Hand-kept company name aliases |
-| fetch_log | source_id, url, status, bytes, ms, at, error | Every request, for politeness and health |
-| runs | id, started_at, ended_at, counts (JSON) | One row per nightly run (fetching only) |
-| packets | job_id, resume_file, letter, answers (JSON), gaps (JSON), made_at | One per job marked apply |
-| settings | key, value | Last list visit, the crawl each hiring system was last read from |
+| Table           | Columns                                                                                                                                                                                                                                                     | Holds                                                            |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| sources         | id (slug), name, collector, config (JSON), enabled, min_delay_s, daily_cap, backoff_until, fail_streak, cursor, last_run_at, last_status                                                                                                                    | One row per source from sources.csv                              |
+| companies       | id, ats, slug, extra (JSON: Workday host, tenant, site), found_via, tier, last_checked_at, last_job_count, dead_streak                                                                                                                                      | One row per company board on a hiring system                     |
+| sightings       | id, source_id, external_id, url (canonical, unique), title, company_raw, location_raw, posted_at, description, desc_hash, source_fields (JSON), first_seen_at, last_seen_at, job_id                                                                         | One row per place a posting was seen                             |
+| jobs            | id, company_norm, title_norm, city_norm, primary_sighting_id, stage, removal_rule, removal_quote, prescore, facts (JSON), prompt_version, score, score_parts (JSON), reason_line, badges, status, status_at, follow_up_on, first_seen_at, japanese_override | One row per real position                                        |
+| dupe_pairs      | job_a, job_b, title_sim, desc_sim, verdict, decided_by                                                                                                                                                                                                      | Borderline duplicates waiting for the model                      |
+| company_aliases | alias_norm, company_norm                                                                                                                                                                                                                                    | Hand-kept company name aliases                                   |
+| fetch_log       | source_id, url, status, bytes, ms, at, error                                                                                                                                                                                                                | Every request, for politeness and health                         |
+| runs            | id, started_at, ended_at, counts (JSON)                                                                                                                                                                                                                     | One row per nightly run (fetching only)                          |
+| packets         | job_id, resume_file, letter, answers (JSON), gaps (JSON), made_at                                                                                                                                                                                           | One per job marked apply                                         |
+| settings        | key, value                                                                                                                                                                                                                                                  | Last list visit, the crawl each hiring system was last read from |
 
 **Job stage** moves one way: new → code_removed, or queued → extracted → removed, kept or japanese. japanese is a job that passes every rule but requires Japanese: the backup list for when the English jobs run out. A button at the end of each card's buttons moves a job to the other list by hand ("Japanese" on a main-list job, "Not Japanese" on a Japanese one) (japanese_override), which wins over the model's answer and survives a rescore. A failed extraction is extract_failed and stays visible.
 
@@ -101,17 +101,17 @@ Each extraction applies the removal rules and the formula to that job, so the li
 
 Every request goes through the fetch module, so these rules hold everywhere.
 
-| Rule | Value |
-| --- | --- |
-| Requests at once per site | 1 |
-| Gap between requests, HTML sites | 4 s, plus 0–2 s random |
-| Gap between requests, hiring-system APIs | 1 s, plus 0–0.5 s random |
-| Sites fetched in parallel | up to 6, never two on the same site |
-| Timeout | 30 s |
-| Stated limits | Remotive: 4 calls a day; startup.jobs: 20 a minute |
-| The same page twice in one night | never: the raw cache answers |
-| Feeds | conditional requests (ETag and Last-Modified headers), so an unchanged feed costs one tiny reply |
-| Logins | never |
+| Rule                                     | Value                                                                                            |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Requests at once per site                | 1                                                                                                |
+| Gap between requests, HTML sites         | 4 s, plus 0–2 s random                                                                           |
+| Gap between requests, hiring-system APIs | 1 s, plus 0–0.5 s random                                                                         |
+| Sites fetched in parallel                | up to 6, never two on the same site                                                              |
+| Timeout                                  | 30 s                                                                                             |
+| Stated limits                            | Remotive: 4 calls a day; startup.jobs: 20 a minute                                               |
+| The same page twice in one night         | never: the raw cache answers                                                                     |
+| Feeds                                    | conditional requests (ETag and Last-Modified headers), so an unchanged feed costs one tiny reply |
+| Logins                                   | never                                                                                            |
 
 **When a site pushes back:**
 
@@ -134,20 +134,20 @@ The runner compares the returned ids with the database: new ids become sightings
 
 **No closed postings.** A job missing from a list is not taken as gone: most sources show only their newest jobs, so absence says nothing. Jobs are never marked closed; a dead posting is found by opening it, and dropped.
 
-| Collector | Request | Paging | Detail fetch |
-| --- | --- | --- | --- |
-| Greenhouse | GET boards-api.greenhouse.io/v1/boards/SLUG/jobs | none: whole board | GET …/jobs/ID for new jobs |
-| Lever | GET api.lever.co/v0/postings/SLUG?mode=json | none | none: the list is complete |
-| Ashby | GET api.ashbyhq.com/posting-api/job-board/SLUG?includeCompensation=true | none | none |
-| Workable | GET apply.workable.com/api/v1/widget/accounts/SLUG?details=true | none | none |
-| SmartRecruiters | GET api.smartrecruiters.com/v1/companies/ID/postings?limit=100&offset=N | offset | GET …/postings/POSTING_ID |
-| Workday | POST HOST/wday/cxs/TENANT/SITE/jobs with limit 20, offset N, empty search text | offset | GET HOST/wday/cxs/TENANT/SITE plus the job's path |
-| HRMOS, Talentio | GET the public job list page | page links | GET the job page |
-| RSS feeds | GET the feed | none | when the feed's text is under 500 characters, unless the source is feed-only (startup.jobs, whose job pages have a checkbox challenge) |
-| JSON APIs (Himalayas, Jobicy, Remotive, RemoteOK, Working Nomads, Amazon, Tech in Asia) | GET with the API's Japan, Asia or worldwide filter where it has one; Tech in Asia POSTs an Algolia search | the API's own paging, newest first | rarely |
-| Hacker News | hn.algolia.com/api/v1/search_by_date?tags=story,author_whoishiring, then /items/ID for the month's thread | none | none: each comment is a posting |
-| Japan boards (TokyoDev, Japan Dev, Daijob) | GET list pages, newest first, IT categories | page numbers | GET the job page |
-| Browser sites (CareerCross, Wellfound) | Playwright loads list pages | until no new ids | the job page |
+| Collector                                                                               | Request                                                                                                   | Paging                             | Detail fetch                                                                                                                           |
+| --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Greenhouse                                                                              | GET boards-api.greenhouse.io/v1/boards/SLUG/jobs                                                          | none: whole board                  | GET …/jobs/ID for new jobs                                                                                                             |
+| Lever                                                                                   | GET api.lever.co/v0/postings/SLUG?mode=json                                                               | none                               | none: the list is complete                                                                                                             |
+| Ashby                                                                                   | GET api.ashbyhq.com/posting-api/job-board/SLUG?includeCompensation=true                                   | none                               | none                                                                                                                                   |
+| Workable                                                                                | GET apply.workable.com/api/v1/widget/accounts/SLUG?details=true                                           | none                               | none                                                                                                                                   |
+| SmartRecruiters                                                                         | GET api.smartrecruiters.com/v1/companies/ID/postings?limit=100&offset=N                                   | offset                             | GET …/postings/POSTING_ID                                                                                                              |
+| Workday                                                                                 | POST HOST/wday/cxs/TENANT/SITE/jobs with limit 20, offset N, empty search text                            | offset                             | GET HOST/wday/cxs/TENANT/SITE plus the job's path                                                                                      |
+| HRMOS, Talentio                                                                         | GET the public job list page                                                                              | page links                         | GET the job page                                                                                                                       |
+| RSS feeds                                                                               | GET the feed                                                                                              | none                               | when the feed's text is under 500 characters, unless the source is feed-only (startup.jobs, whose job pages have a checkbox challenge) |
+| JSON APIs (Himalayas, Jobicy, Remotive, RemoteOK, Working Nomads, Amazon, Tech in Asia) | GET with the API's Japan, Asia or worldwide filter where it has one; Tech in Asia POSTs an Algolia search | the API's own paging, newest first | rarely                                                                                                                                 |
+| Hacker News                                                                             | hn.algolia.com/api/v1/search_by_date?tags=story,author_whoishiring, then /items/ID for the month's thread | none                               | none: each comment is a posting                                                                                                        |
+| Japan boards (TokyoDev, Japan Dev, Daijob)                                              | GET list pages, newest first, IT categories                                                               | page numbers                       | GET the job page                                                                                                                       |
+| Browser sites (CareerCross, Wellfound)                                                  | Playwright loads list pages                                                                               | until no new ids                   | the job page                                                                                                                           |
 
 **Stop rule for newest-first lists:** stop at the first page where every id is already known.
 
@@ -165,11 +165,11 @@ The runner compares the returned ids with the database: new ids become sightings
 
 A hiring system counts as read for that crawl (settings: crawl_read:lever and so on) only when all its searches finished, so one that failed is asked again on the next run. "jobfinder discover --ats lever" reads one hiring system and checks only its new boards, without the company lists.
 
-| Tier | Rule | Checked |
-| --- | --- | --- |
-| Active | has open jobs | nightly |
-| Cold | exists but has no jobs | weekly |
-| Dead | answered 404 | monthly; dropped after 3 dead months in a row |
+| Tier   | Rule                   | Checked                                       |
+| ------ | ---------------------- | --------------------------------------------- |
+| Active | has open jobs          | nightly                                       |
+| Cold   | exists but has no jobs | weekly                                        |
+| Dead   | answered 404           | monthly; dropped after 3 dead months in a row |
 
 A board moves between tiers after each check. At 1 request a second per hiring system, 10,000 active boards take about 3 hours, and the systems run side by side.
 
@@ -216,22 +216,22 @@ The model only reads postings and fills in facts. It never scores: scoring is a 
 
 **Output.** One JSON object, validated against this schema with pydantic. The schema itself is sent along when the server supports constrained output.
 
-| Field | Values |
-| --- | --- |
-| open_to_japan_resident | yes, no, unclear |
-| japanese | required, plus, not_mentioned |
-| employment | payroll, employer_of_record, contract, freelance, dispatch, unclear |
-| work_mode | remote, hybrid, onsite |
-| office_city, office_days_per_week | text and number, or null |
-| overlap | time zone, start hour, end hour; or null |
-| seniority | junior, mid, senior, staff_plus, unclear |
-| years_required | number or null |
-| stack, primary_language | list of technologies; one language or null |
-| pay_min, pay_max, pay_currency, pay_period | numbers; currency code; year, month or hour; or null |
-| overtime | none_mentioned, some, heavy |
-| on_call | yes, no, not_mentioned |
-| is_software_job | yes, no |
-| evidence | a short quote behind each of open_to_japan_resident, japanese and employment |
+| Field                                      | Values                                                                       |
+| ------------------------------------------ | ---------------------------------------------------------------------------- |
+| open_to_japan_resident                     | yes, no, unclear                                                             |
+| japanese                                   | required, plus, not_mentioned                                                |
+| employment                                 | payroll, employer_of_record, contract, freelance, dispatch, unclear          |
+| work_mode                                  | remote, hybrid, onsite                                                       |
+| office_city, office_days_per_week          | text and number, or null                                                     |
+| overlap                                    | time zone, start hour, end hour; or null                                     |
+| seniority                                  | junior, mid, senior, staff_plus, unclear                                     |
+| years_required                             | number or null                                                               |
+| stack, primary_language                    | list of technologies; one language or null                                   |
+| pay_min, pay_max, pay_currency, pay_period | numbers; currency code; year, month or hour; or null                         |
+| overtime                                   | none_mentioned, some, heavy                                                  |
+| on_call                                    | yes, no, not_mentioned                                                       |
+| is_software_job                            | yes, no                                                                      |
+| evidence                                   | a short quote behind each of open_to_japan_resident, japanese and employment |
 
 **Validation.** Invalid JSON or a schema failure gets one retry, with the error message added to the prompt. A second failure marks the job extract_failed. It stays in the list with a "check" badge and shows on the health view.
 
@@ -245,12 +245,12 @@ The model only reads postings and fills in facts. It never scores: scoring is a 
 
 Once a job has facts, these rules run in code. Each removal stores the rule's name and the model's quote in removal_rule and removal_quote.
 
-| Rule | Removes when |
-| --- | --- |
-| Not open to Japan | open_to_japan_resident is no |
-| Not payroll | employment is contract or freelance |
-| Can't commute | work_mode is onsite or hybrid, office_city is not on the commutable list in profile.toml, and it is not a Tokyo hybrid role |
-| Not software | is_software_job is no |
+| Rule              | Removes when                                                                                                                |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Not open to Japan | open_to_japan_resident is no                                                                                                |
+| Not payroll       | employment is contract or freelance                                                                                         |
+| Can't commute     | work_mode is onsite or hybrid, office_city is not on the commutable list in profile.toml, and it is not a Tokyo hybrid role |
+| Not software      | is_software_job is no                                                                                                       |
 
 A job no rule removes is kept, unless japanese is required: then its stage is japanese, scored the same way and shown in the Japanese view. The language is checked last, so that view holds only jobs that are targets except for the language.
 
@@ -291,13 +291,13 @@ Each kept job gets a score from 0 to 100 from a fixed formula over its facts and
 
 score = 100 × (0.40 × pay + 0.20 × location + 0.20 × stack + 0.10 × seniority + 0.10 × balance)
 
-| Part | Scores 1.0 | In between | Scores low | Unknown |
-| --- | --- | --- | --- | --- |
-| Pay (yearly, US dollars) | $120k and up | 0.7 at the pay floor (pay_floor_usd in profile.toml); straight lines between the points | 0 at $40k and below | 0.4 |
-| Location | remote and open to Japan, or in a commutable Kansai city | 0.5 Tokyo hybrid, 2 office days or fewer | 0.3 Tokyo hybrid, 3 or more | 0.6 |
-| Stack | primary language at level 3 in profile.toml | 0.8 at level 2, 0.5 at level 1 | 0.3 not in the profile | 0.6 |
-| Seniority | years asked at or under the candidate's years | minus 0.2 per extra year asked | 0.2 for staff level and above | 0.7 |
-| Balance | overlap hours inside 08:00–20:00 Japan time | 0.5 if overlap reaches 20:00–23:00 | 0.1 if any overlap falls 23:00–07:00 | 0.6 |
+| Part                     | Scores 1.0                                               | In between                                                                              | Scores low                           | Unknown |
+| ------------------------ | -------------------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------ | ------- |
+| Pay (yearly, US dollars) | $120k and up                                             | 0.7 at the pay floor (pay_floor_usd in profile.toml); straight lines between the points | 0 at $40k and below                  | 0.4     |
+| Location                 | remote and open to Japan, or in a commutable Kansai city | 0.5 Tokyo hybrid, 2 office days or fewer                                                | 0.3 Tokyo hybrid, 3 or more          | 0.6     |
+| Stack                    | primary language at level 3 in profile.toml              | 0.8 at level 2, 0.5 at level 1                                                          | 0.3 not in the profile               | 0.6     |
+| Seniority                | years asked at or under the candidate's years            | minus 0.2 per extra year asked                                                          | 0.2 for staff level and above        | 0.7     |
+| Balance                  | overlap hours inside 08:00–20:00 Japan time              | 0.5 if overlap reaches 20:00–23:00                                                      | 0.1 if any overlap falls 23:00–07:00 | 0.6     |
 
 - **Pay conversion:** monthly × 12, hourly × 2,000, then a currency table in config.toml, updated by hand. A range uses its midpoint.
 - **Balance adjustments:** heavy overtime multiplies balance by 0.5, on-call duty by 0.8.
@@ -315,25 +315,26 @@ There is no model ranking on top of the score. A pairwise comparator (the model 
 ## The list page
 
 "jobfinder serve" runs a local web page at localhost:8765: a Vue 3 + TypeScript app in web/, built with Vite (`npm run build`), over a JSON API under /api. The API is FastAPI routes with Pydantic response models, documented at /api/docs. The app's TypeScript types are generated from that API's OpenAPI schema (`npm run types`), so the two cannot drift apart. The API reads the database directly, so the page is always current. The jobs table adds jobs live: every 10 seconds the page asks the API for jobs listed since its last answer and slots them in by score, highlighted briefly. Filters, searches and pages live in the URL, so a view survives a reload and can be linked to. The browser also remembers the jobs table's last filters, so a bare /jobs (the Jobs tab) opens where the last visit left off.
-| View | Shows |
-| --- | --- |
-| Jobs | every job in one table, best first (at most 500 at a time), narrowed by filters; see The jobs table |
-| Health | the model worker's state with Pause, Stop and Play; per-source status (see Health and errors); and the last backup with a "Back up now" button |
-| Activity | what each running command and worker is doing right now, queue progress, the latest web requests and model calls mixed in time order, and the end of the log; refreshes every 5 seconds |
-| Skills | every skill the kept jobs name, most common first, with the candidate's level beside each; Japanese jobs are left out unless switched on; changing a level (or adding a skill) saves it to profile.toml with its comments kept and rescores the jobs; the model worker reads the skills again before each job |
-| Data | every table, read-only: newest rows first, 50 a page, with a search across all columns |
-| Job (#id) | one job in full: state, removal rule and quote, score parts, every extracted fact and its evidence, every place it was seen, model calls, duplicate results, and the description |
-| Packet (#id) | the application packet drafted for a job marked apply |
+
+| View         | Shows                                                                                                                                                                                                                                                                                                         |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Jobs         | every job in one table, best first (at most 500 at a time), narrowed by filters; see The jobs table                                                                                                                                                                                                           |
+| Health       | the model worker's state with Pause, Stop and Play; per-source status (see Health and errors); and the last backup with a "Back up now" button                                                                                                                                                                |
+| Activity     | what each running command and worker is doing right now, queue progress, the latest web requests and model calls mixed in time order, and the end of the log; refreshes every 5 seconds                                                                                                                       |
+| Skills       | every skill the kept jobs name, most common first, with the candidate's level beside each; Japanese jobs are left out unless switched on; changing a level (or adding a skill) saves it to profile.toml with its comments kept and rescores the jobs; the model worker reads the skills again before each job |
+| Data         | every table, read-only: newest rows first, 50 a page, with a search across all columns                                                                                                                                                                                                                        |
+| Job (#id)    | one job in full: state, removal rule and quote, score parts, every extracted fact and its evidence, every place it was seen, model calls, duplicate results, and the description                                                                                                                              |
+| Packet (#id) | the application packet drafted for a job marked apply                                                                                                                                                                                                                                                         |
 
 **The jobs table** works like a ServiceNow list: one table of every job, and filters instead of separate lists. Each filter is a set of on/off options, any combination, and a job shows when an option that is on matches it in every filter. The filters live in jobfinder/web/filters.py, each option with its own SQL condition; the API's query parameters and the page's filter bar are both built from that list, so a new filter is one entry there. The filters sit in a rail left of the list, which stays in view and scrolls on its own: rating as dots, every other filter as a section that opens to a checklist and, closed, says what is on ("No status", "Any", "3 of 7"); the browser remembers which sections are open. Above the list, a results bar holds the count, the sort, and "Copy top 3 links" (the first three postings' links, one per line). On a narrow window the rail sits above the list.
 
-| Filter | Options (on by default in bold) |
-| --- | --- |
-| Rating | **green**, **yellow**, **red**, **not rated**, shown as dots like the card's rating dots |
-| Japanese | Japanese, **not Japanese**: the model's answer, or a move by hand |
-| Status | **no status**, to apply, applied, interviewing, rejected, ghosted, drop |
-| Removed | **kept**, then one option per removal rule |
-| Source | **every source that has supplied a job**; a job shows while any source it was seen on is on |
+| Filter   | Options (on by default in bold)                                                             |
+| -------- | ------------------------------------------------------------------------------------------- |
+| Rating   | **green**, **yellow**, **red**, **not rated**, shown as dots like the card's rating dots    |
+| Japanese | Japanese, **not Japanese**: the model's answer, or a move by hand                           |
+| Status   | **no status**, to apply, applied, interviewing, rejected, ghosted, drop                     |
+| Removed  | **kept**, then one option per removal rule                                                  |
+| Source   | **every source that has supplied a job**; a job shows while any source it was seen on is on |
 
 A plain /jobs is the open list, best first; "Recently changed" (?sort=changed) puts the jobs changed by hand most recently at the top instead (status, rating, list move, restore, blacklist), so one marked by mistake is easy to find. A skill chip, or a skill in the Skills table, narrows the table to the jobs asking for that skill (?skill=go). Removed jobs show their rule and quote, and a Restore button.
 
@@ -351,12 +352,12 @@ Workers report what they are doing in an activity table as they go, with their p
 
 Each job marked apply gets a packet in the next model window, or right away with "jobfinder packet JOB_ID". Every application is submitted by hand.
 
-| Part | Made by | How |
-| --- | --- | --- |
-| Resume version | code | Picked from profile/resumes by primary language: the frontend file for React and JavaScript, the backend file for Java, the general file otherwise |
-| Cover letter | model | From the trimmed posting, the job's facts and the chosen resume; 250 words or fewer |
-| Screening answers | model | Only for questions printed in the posting itself |
-| Gap list | code | Stack items missing from profile.toml, plus years asked minus the candidate's years |
+| Part              | Made by | How                                                                                                                                                |
+| ----------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Resume version    | code    | Picked from profile/resumes by primary language: the frontend file for React and JavaScript, the backend file for Java, the general file otherwise |
+| Cover letter      | model   | From the trimmed posting, the job's facts and the chosen resume; 250 words or fewer                                                                |
+| Screening answers | model   | Only for questions printed in the posting itself                                                                                                   |
+| Gap list          | code    | Stack items missing from profile.toml, plus years asked minus the candidate's years                                                                |
 
 **Rules for the model's text:**
 
@@ -411,60 +412,60 @@ Each step ends with something that runs.
 
 Every source the collectors cover. sources.csv is built from this table; company boards found through discovery go into the companies table, not here.
 
-| Source | Collector | Link | How to collect |
-| --- | --- | --- | --- |
-| TokyoDev | html | https://www.tokyodev.com/jobs | Server-rendered HTML, filter pages like /jobs/fully-remote. No RSS |
-| Japan Dev | html | https://japan-dev.com/jobs | Server-rendered HTML. No RSS or API |
-| Daijob | html | https://www.daijob.com/en/ | Plain HTTP pages (jpjobs package already scrapes it) |
-| CareerCross | browser | https://www.careercross.com/en | Public pages with anti-bot |
-| GaijinPot Jobs | html | https://jobs.gaijinpot.com | Dropped: robots.txt disallows every crawler except named search engines |
-| Wellfound (Japan) | browser | https://wellfound.com/location/japan | JavaScript-heavy pages |
-| startup.jobs | rss | https://startup.jobs/locations/japan | RSS without key: startup.jobs/feeds/jobs?role=engineering. Feed-only: job pages have a checkbox challenge. (The API needs a free key, 20 req/min) |
-| Jobgether (Japan) | html | https://jobgether.com/remote-jobs/japan/it-development | Public pages |
-| JAC Recruitment | html | https://www.jac-recruitment.jp/search/it/ | IT category list; mostly Japanese postings that name the employer |
-| en world Japan | manual | https://www.enworld.com/ | Job search is a Salesforce site whose cards have no links; its jobs come from Aura calls |
-| Robert Walters Japan | html | https://www.robertwalters.co.jp/en/jobs.html?specialization=information-technology | Information technology list, pages from p=0 |
-| Hays Japan | browser | https://www.hays.co.jp/en/job-search?specialismId=Technology | Technology search (a JavaScript app); JobPosting JSON-LD on job pages |
-| Michael Page Japan | html | https://www.michaelpage.co.jp/en/jobs/it | IT and Technology & Telecoms lists, pages from page=0 |
-| Robert Half Japan | html | https://www.roberthalf.com/jp/en/jobs?lobid=RHT | IT and technology list; JobPosting JSON-LD inside the page's mainEntity |
-| RGF Professional Recruitment | html | https://www.rgf-professional.jp/en/jobs/ | Technology and Internal IT occupations; mostly Japanese postings |
-| Himalayas | json_api | https://himalayas.app/jobs/countries/japan | API: himalayas.app/jobs/api/search?country=JP&employment_type=Full%20Time; RSS himalayas.app/rss |
-| Jobicy | json_api | https://jobicy.com | API: jobicy.com/api/v2/remote-jobs?geo=japan&industry=dev&count=50; RSS jobicy.com/jobs/feed |
-| Real Work From Anywhere | rss | https://www.realworkfromanywhere.com | RSS: /rss.xml, /remote-fullstack-jobs/rss.xml, /remote-backend-jobs/rss.xml, /remote-frontend-jobs/rss.xml |
-| RemoteOK | json_api | https://remoteok.com | JSON API remoteok.com/api; RSS remoteok.com/rss (link-back required) |
-| We Work Remotely | rss | https://weworkremotely.com | RSS: /categories/remote-full-stack-programming-jobs.rss, -back-end-, -front-end-, remote-programming-jobs.rss |
-| Remotive | json_api | https://remotive.com | API: remotive.com/api/remote-jobs?category=software-dev (max 4 calls a day; 24-hour delay) |
-| Working Nomads | json_api | https://www.workingnomads.com | JSON feed: workingnomads.com/api/exposed_jobs/ |
-| RemoteYeah | rss | https://remoteyeah.com | RSS by role: /remote-full-stack-engineer-jobs.xml, -backend-, -software-; all at /rss.xml |
-| Remote First Jobs | rss | https://remotefirstjobs.com | RSS: remotefirstjobs.com/rss |
-| Hacker News Who Is Hiring | hn | https://news.ycombinator.com/submitted?id=whoishiring | Algolia API: hn.algolia.com/api/v1/search_by_date?tags=story,author_whoishiring then /api/v1/items/{id} |
-| Remote Rocketship | html | https://www.remoterocketship.com/country/japan/jobs/software-engineer | Public pages; email alerts |
-| Remote.com Jobs | html | https://remote.com/jobs/all | Public pages |
-| HRMOS | hrmos | https://hrmos.co/pages/COMPANY/jobs | Public list page per company |
-| Greenhouse | greenhouse | https://boards-api.greenhouse.io/v1/boards/COMPANY/jobs | Public JSON API, no key. List without content, then /jobs/ID for new jobs |
-| Lever | lever | https://api.lever.co/v0/postings/COMPANY?mode=json | Public JSON API, no key |
-| Ashby | ashby | https://api.ashbyhq.com/posting-api/job-board/BOARD?includeCompensation=true | Public JSON API, no key |
-| Workable | workable | https://apply.workable.com/api/v1/widget/accounts/SLUG?details=true | Public JSON API, no key |
-| SmartRecruiters | smartrecruiters | https://api.smartrecruiters.com/v1/companies/ID/postings?country=jp | Public JSON API, no key |
-| Workday | workday | https://TENANT.wdN.myworkdayjobs.com/wday/cxs/TENANT/SITE/jobs | POST with JSON body {limit, offset, searchText} |
-| Talentio | talentio | https://open.talentio.com | Public pages |
-| Money Forward | hrmos | https://hrmos.co/pages/moneyforward/jobs | HRMOS |
-| Moneytree | hrmos | https://hrmos.co/pages/2235668992508076032/jobs | HRMOS |
-| Cybozu | html | https://cybozu.co.jp/recruit/entry/ | Static job pages |
-| HACARUS | html | https://hacarus.com/careers/ | Own portal (hacarus.recruitment.jp) |
-| PayPay | greenhouse | https://boards-api.greenhouse.io/v1/boards/paypay/jobs | Greenhouse API |
-| Rakuten | workday | https://rakuten.wd1.myworkdayjobs.com/RakutenInc | Workday JSON at /wday/cxs/rakuten/RakutenInc/jobs |
-| Woven by Toyota | lever | https://api.lever.co/v0/postings/woven-by-toyota | Lever API |
-| SmartNews | workable | https://apply.workable.com/smartnews | Workable API |
-| Preferred Networks | talentio | https://www.preferred.jp/en/careers/ | Talentio |
-| Amazon Japan | json_api | https://www.amazon.jobs/en/search.json?loc_query=Japan | Public JSON search |
-| Treasure Data | html | https://www.treasuredata.com/company/careers/ | Own page |
-| HENNGE | html | https://recruit.hennge.com/en/ | Own pages |
-| Paidy | greenhouse | https://job-boards.greenhouse.io/paidyinc | Greenhouse (API returned 0 jobs when checked) |
-| TokyoDev company list | company_list | https://www.tokyodev.com/companies | Public pages |
-| Japan Dev company list | company_list | https://japan-dev.com/companies | Public pages |
-| Remote In Tech | company_list | https://github.com/remoteintech/remote-jobs | Clone the repo |
-| Established Remote | company_list | https://github.com/yanirs/established-remote | README table |
-| Common Crawl URL index | discover | https://index.commoncrawl.org | CDX API with JSON output; prefix queries such as url=jobs.lever.co/\* against the newest crawl (list at index.commoncrawl.org/collinfo.json); re-run monthly when a new crawl lands |
-| Wayback Machine URL index | discover | https://web.archive.org/cdx/search/cdx | CDX API; board front pages only (jobs.lever.co/SLUG), read once and resumed by page |
-| Coral Capital portfolio | company_list | https://coralcap.co/portfolio/?lang=en | Public pages |
+| Source                       | Collector       | Link                                                                               | How to collect                                                                                                                                                                      |
+| ---------------------------- | --------------- | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| TokyoDev                     | html            | https://www.tokyodev.com/jobs                                                      | Server-rendered HTML, filter pages like /jobs/fully-remote. No RSS                                                                                                                  |
+| Japan Dev                    | html            | https://japan-dev.com/jobs                                                         | Server-rendered HTML. No RSS or API                                                                                                                                                 |
+| Daijob                       | html            | https://www.daijob.com/en/                                                         | Plain HTTP pages (jpjobs package already scrapes it)                                                                                                                                |
+| CareerCross                  | browser         | https://www.careercross.com/en                                                     | Public pages with anti-bot                                                                                                                                                          |
+| GaijinPot Jobs               | html            | https://jobs.gaijinpot.com                                                         | Dropped: robots.txt disallows every crawler except named search engines                                                                                                             |
+| Wellfound (Japan)            | browser         | https://wellfound.com/location/japan                                               | JavaScript-heavy pages                                                                                                                                                              |
+| startup.jobs                 | rss             | https://startup.jobs/locations/japan                                               | RSS without key: startup.jobs/feeds/jobs?role=engineering. Feed-only: job pages have a checkbox challenge. (The API needs a free key, 20 req/min)                                   |
+| Jobgether (Japan)            | html            | https://jobgether.com/remote-jobs/japan/it-development                             | Public pages                                                                                                                                                                        |
+| JAC Recruitment              | html            | https://www.jac-recruitment.jp/search/it/                                          | IT category list; mostly Japanese postings that name the employer                                                                                                                   |
+| en world Japan               | manual          | https://www.enworld.com/                                                           | Job search is a Salesforce site whose cards have no links; its jobs come from Aura calls                                                                                            |
+| Robert Walters Japan         | html            | https://www.robertwalters.co.jp/en/jobs.html?specialization=information-technology | Information technology list, pages from p=0                                                                                                                                         |
+| Hays Japan                   | browser         | https://www.hays.co.jp/en/job-search?specialismId=Technology                       | Technology search (a JavaScript app); JobPosting JSON-LD on job pages                                                                                                               |
+| Michael Page Japan           | html            | https://www.michaelpage.co.jp/en/jobs/it                                           | IT and Technology & Telecoms lists, pages from page=0                                                                                                                               |
+| Robert Half Japan            | html            | https://www.roberthalf.com/jp/en/jobs?lobid=RHT                                    | IT and technology list; JobPosting JSON-LD inside the page's mainEntity                                                                                                             |
+| RGF Professional Recruitment | html            | https://www.rgf-professional.jp/en/jobs/                                           | Technology and Internal IT occupations; mostly Japanese postings                                                                                                                    |
+| Himalayas                    | json_api        | https://himalayas.app/jobs/countries/japan                                         | API: himalayas.app/jobs/api/search?country=JP&employment_type=Full%20Time; RSS himalayas.app/rss                                                                                    |
+| Jobicy                       | json_api        | https://jobicy.com                                                                 | API: jobicy.com/api/v2/remote-jobs?geo=japan&industry=dev&count=50; RSS jobicy.com/jobs/feed                                                                                        |
+| Real Work From Anywhere      | rss             | https://www.realworkfromanywhere.com                                               | RSS: /rss.xml, /remote-fullstack-jobs/rss.xml, /remote-backend-jobs/rss.xml, /remote-frontend-jobs/rss.xml                                                                          |
+| RemoteOK                     | json_api        | https://remoteok.com                                                               | JSON API remoteok.com/api; RSS remoteok.com/rss (link-back required)                                                                                                                |
+| We Work Remotely             | rss             | https://weworkremotely.com                                                         | RSS: /categories/remote-full-stack-programming-jobs.rss, -back-end-, -front-end-, remote-programming-jobs.rss                                                                       |
+| Remotive                     | json_api        | https://remotive.com                                                               | API: remotive.com/api/remote-jobs?category=software-dev (max 4 calls a day; 24-hour delay)                                                                                          |
+| Working Nomads               | json_api        | https://www.workingnomads.com                                                      | JSON feed: workingnomads.com/api/exposed_jobs/                                                                                                                                      |
+| RemoteYeah                   | rss             | https://remoteyeah.com                                                             | RSS by role: /remote-full-stack-engineer-jobs.xml, -backend-, -software-; all at /rss.xml                                                                                           |
+| Remote First Jobs            | rss             | https://remotefirstjobs.com                                                        | RSS: remotefirstjobs.com/rss                                                                                                                                                        |
+| Hacker News Who Is Hiring    | hn              | https://news.ycombinator.com/submitted?id=whoishiring                              | Algolia API: hn.algolia.com/api/v1/search_by_date?tags=story,author_whoishiring then /api/v1/items/{id}                                                                             |
+| Remote Rocketship            | html            | https://www.remoterocketship.com/country/japan/jobs/software-engineer              | Public pages; email alerts                                                                                                                                                          |
+| Remote.com Jobs              | html            | https://remote.com/jobs/all                                                        | Public pages                                                                                                                                                                        |
+| HRMOS                        | hrmos           | https://hrmos.co/pages/COMPANY/jobs                                                | Public list page per company                                                                                                                                                        |
+| Greenhouse                   | greenhouse      | https://boards-api.greenhouse.io/v1/boards/COMPANY/jobs                            | Public JSON API, no key. List without content, then /jobs/ID for new jobs                                                                                                           |
+| Lever                        | lever           | https://api.lever.co/v0/postings/COMPANY?mode=json                                 | Public JSON API, no key                                                                                                                                                             |
+| Ashby                        | ashby           | https://api.ashbyhq.com/posting-api/job-board/BOARD?includeCompensation=true       | Public JSON API, no key                                                                                                                                                             |
+| Workable                     | workable        | https://apply.workable.com/api/v1/widget/accounts/SLUG?details=true                | Public JSON API, no key                                                                                                                                                             |
+| SmartRecruiters              | smartrecruiters | https://api.smartrecruiters.com/v1/companies/ID/postings?country=jp                | Public JSON API, no key                                                                                                                                                             |
+| Workday                      | workday         | https://TENANT.wdN.myworkdayjobs.com/wday/cxs/TENANT/SITE/jobs                     | POST with JSON body {limit, offset, searchText}                                                                                                                                     |
+| Talentio                     | talentio        | https://open.talentio.com                                                          | Public pages                                                                                                                                                                        |
+| Money Forward                | hrmos           | https://hrmos.co/pages/moneyforward/jobs                                           | HRMOS                                                                                                                                                                               |
+| Moneytree                    | hrmos           | https://hrmos.co/pages/2235668992508076032/jobs                                    | HRMOS                                                                                                                                                                               |
+| Cybozu                       | html            | https://cybozu.co.jp/recruit/entry/                                                | Static job pages                                                                                                                                                                    |
+| HACARUS                      | html            | https://hacarus.com/careers/                                                       | Own portal (hacarus.recruitment.jp)                                                                                                                                                 |
+| PayPay                       | greenhouse      | https://boards-api.greenhouse.io/v1/boards/paypay/jobs                             | Greenhouse API                                                                                                                                                                      |
+| Rakuten                      | workday         | https://rakuten.wd1.myworkdayjobs.com/RakutenInc                                   | Workday JSON at /wday/cxs/rakuten/RakutenInc/jobs                                                                                                                                   |
+| Woven by Toyota              | lever           | https://api.lever.co/v0/postings/woven-by-toyota                                   | Lever API                                                                                                                                                                           |
+| SmartNews                    | workable        | https://apply.workable.com/smartnews                                               | Workable API                                                                                                                                                                        |
+| Preferred Networks           | talentio        | https://www.preferred.jp/en/careers/                                               | Talentio                                                                                                                                                                            |
+| Amazon Japan                 | json_api        | https://www.amazon.jobs/en/search.json?loc_query=Japan                             | Public JSON search                                                                                                                                                                  |
+| Treasure Data                | html            | https://www.treasuredata.com/company/careers/                                      | Own page                                                                                                                                                                            |
+| HENNGE                       | html            | https://recruit.hennge.com/en/                                                     | Own pages                                                                                                                                                                           |
+| Paidy                        | greenhouse      | https://job-boards.greenhouse.io/paidyinc                                          | Greenhouse (API returned 0 jobs when checked)                                                                                                                                       |
+| TokyoDev company list        | company_list    | https://www.tokyodev.com/companies                                                 | Public pages                                                                                                                                                                        |
+| Japan Dev company list       | company_list    | https://japan-dev.com/companies                                                    | Public pages                                                                                                                                                                        |
+| Remote In Tech               | company_list    | https://github.com/remoteintech/remote-jobs                                        | Clone the repo                                                                                                                                                                      |
+| Established Remote           | company_list    | https://github.com/yanirs/established-remote                                       | README table                                                                                                                                                                        |
+| Common Crawl URL index       | discover        | https://index.commoncrawl.org                                                      | CDX API with JSON output; prefix queries such as url=jobs.lever.co/\* against the newest crawl (list at index.commoncrawl.org/collinfo.json); re-run monthly when a new crawl lands |
+| Wayback Machine URL index    | discover        | https://web.archive.org/cdx/search/cdx                                             | CDX API; board front pages only (jobs.lever.co/SLUG), read once and resumed by page                                                                                                 |
+| Coral Capital portfolio      | company_list    | https://coralcap.co/portfolio/?lang=en                                             | Public pages                                                                                                                                                                        |

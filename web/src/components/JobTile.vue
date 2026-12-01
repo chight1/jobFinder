@@ -29,7 +29,9 @@ async function rate(color: Rating) {
   const before = props.job.rating;
   try {
     if (!(await postRating(color))) return;
-    const message = props.job.rating ? `Rated ${props.job.rating}: ${props.job.title}` : `Rating cleared: ${props.job.title}`;
+    const message = props.job.rating
+      ? `Rated ${props.job.rating}: ${props.job.title}`
+      : `Rating cleared: ${props.job.title}`;
     announce(message);
     // Unrated before: posting the new color again clears it. Rated before: posting the old one sets it.
     emit("changed", { message, revert: () => postRating(before ?? color) });
@@ -56,13 +58,17 @@ const workMode = computed(() => {
   return mode ? mode[0]!.toUpperCase() + mode.slice(1) : "Work mode unknown";
 });
 const levelTitle = computed(() =>
-  props.job.language_level ? `Your level: ${props.job.language_level} of 3` : "Not in your profile",
+  props.job.language_level
+    ? `Your level: ${props.job.language_level} of 3`
+    : "Not in your profile",
 );
 </script>
 
 <template>
   <article class="job" :class="{ fresh }" :data-rating="job.rating ?? ''">
-    <div class="score" title="score"><span class="sr-only">Score </span>{{ Math.round(job.score ?? 0) }}</div>
+    <div class="score" title="score">
+      <span class="sr-only">Score </span>{{ Math.round(job.score ?? 0) }}
+    </div>
     <div class="body">
       <header class="job-head">
         <div class="job-title">
@@ -78,14 +84,28 @@ const levelTitle = computed(() =>
                 <rect x="5" y="5" width="8.5" height="8.5" rx="1.5" />
                 <path d="M3 10.5V3.5A1.5 1.5 0 0 1 4.5 2h6" />
               </svg>
-              <svg v-else viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" /></svg>
+              <svg v-else viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M3 8.5l3 3 7-7" />
+              </svg>
             </button>
-            <a :href="job.url" target="_blank" rel="noreferrer">{{ job.title }}</a>
-            <span v-for="badge in job.badges" :key="badge" class="badge" :class="badge">{{ capitalized(badge) }}</span>
+            <a :href="job.url" target="_blank" rel="noreferrer">{{
+              job.title
+            }}</a>
+            <span
+              v-for="badge in job.badges"
+              :key="badge"
+              class="badge"
+              :class="badge"
+              >{{ capitalized(badge) }}</span
+            >
           </h2>
           <p class="company-line">
-            <span class="company">{{ job.company || "Company not given" }}</span>
-            <span v-if="job.pay_usd" class="pay" :title="job.pay">{{ job.pay_usd }}</span>
+            <span class="company">{{
+              job.company || "Company not given"
+            }}</span>
+            <span v-if="job.pay_usd" class="pay" :title="job.pay">{{
+              job.pay_usd
+            }}</span>
             <span v-else class="pay none">Pay not listed</span>
           </p>
         </div>
@@ -105,11 +125,23 @@ const levelTitle = computed(() =>
       </header>
 
       <p class="facts">
-        <span class="fact">{{ workMode }}<template v-if="job.place"> · {{ job.place }}</template></span>
+        <span class="fact"
+          >{{ workMode
+          }}<template v-if="job.place"> · {{ job.place }}</template></span
+        >
         <span v-if="job.primary_language" class="fact">
           {{ job.primary_language }}
-          <span class="level-bars" :data-level="job.language_level" :title="levelTitle" aria-hidden="true">
-            <i v-for="n in 3" :key="n" :class="{ on: n <= job.language_level }"></i>
+          <span
+            class="level-bars"
+            :data-level="job.language_level"
+            :title="levelTitle"
+            aria-hidden="true"
+          >
+            <i
+              v-for="n in 3"
+              :key="n"
+              :class="{ on: n <= job.language_level }"
+            ></i>
           </span>
           <span class="sr-only">, {{ levelTitle }}</span>
         </span>
@@ -117,8 +149,15 @@ const levelTitle = computed(() =>
           v-if="job.years_asked != null"
           class="fact"
           :class="{ over: job.years_over }"
-          :title="job.years_over ? 'Asks for more years than you have' : 'Years of experience asked'"
-        >{{ job.years_asked }} yrs<span v-if="job.years_over" class="sr-only">, more than you have</span></span>
+          :title="
+            job.years_over
+              ? 'Asks for more years than you have'
+              : 'Years of experience asked'
+          "
+          >{{ job.years_asked }} yrs<span v-if="job.years_over" class="sr-only"
+            >, more than you have</span
+          ></span
+        >
       </p>
 
       <p v-if="job.skills.length" class="skills">
@@ -128,8 +167,16 @@ const levelTitle = computed(() =>
           class="chip"
           :data-level="skill.level"
           :to="skillLink(skill.key, false, route.query)"
-          :title="skill.level ? `In your profile, level ${skill.level}` : 'Not in your profile'"
-        >{{ skill.name }}<span v-if="skill.level" class="sr-only">, your level {{ skill.level }}</span></RouterLink>
+          :title="
+            skill.level
+              ? `In your profile, level ${skill.level}`
+              : 'Not in your profile'
+          "
+          >{{ skill.name
+          }}<span v-if="skill.level" class="sr-only"
+            >, your level {{ skill.level }}</span
+          ></RouterLink
+        >
       </p>
 
       <slot />
@@ -140,18 +187,29 @@ const levelTitle = computed(() =>
           <template v-if="job.others.length">
             · also
             <template v-for="(other, i) in job.others" :key="other.url">
-              <a :href="other.url" target="_blank" rel="noreferrer">{{ other.name }}</a>{{ i < job.others.length - 1 ? ", " : "" }}
+              <a :href="other.url" target="_blank" rel="noreferrer">{{
+                other.name
+              }}</a
+              >{{ i < job.others.length - 1 ? ", " : "" }}
             </template>
           </template>
           <template v-if="job.probably_same.length">
             · probably the same as
             <template v-for="(same, i) in job.probably_same" :key="same">
-              <RouterLink :to="`/jobs/${same}`">another job</RouterLink>{{ i < job.probably_same.length - 1 ? ", " : "" }}
+              <RouterLink :to="`/jobs/${same}`">another job</RouterLink
+              >{{ i < job.probably_same.length - 1 ? ", " : "" }}
             </template>
           </template>
-          <template v-if="job.has_packet"> · <RouterLink :to="`/packets/${job.id}`">packet</RouterLink></template>
+          <template v-if="job.has_packet">
+            ·
+            <RouterLink :to="`/packets/${job.id}`">packet</RouterLink></template
+          >
         </span>
-        <RouterLink class="details" :to="`/jobs/${job.id}`" :aria-label="`Details for ${job.title}`">
+        <RouterLink
+          class="details"
+          :to="`/jobs/${job.id}`"
+          :aria-label="`Details for ${job.title}`"
+        >
           Details <span aria-hidden="true">→</span>
         </RouterLink>
       </footer>

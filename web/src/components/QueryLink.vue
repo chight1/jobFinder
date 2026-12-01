@@ -8,6 +8,11 @@ defineProps<{ query: LocationQueryRaw; current: boolean }>();
 
 <template>
   <RouterLink v-slot="{ href, navigate }" :to="{ query }" custom>
-    <a :href="href" :aria-current="current ? 'page' : undefined" @click="navigate"><slot /></a>
+    <a
+      :href="href"
+      :aria-current="current ? 'page' : undefined"
+      @click="navigate"
+      ><slot
+    /></a>
   </RouterLink>
 </template>

@@ -41,11 +41,15 @@ CDX_QUERIES = (
 CHECKED_SYSTEMS = ("lever", "greenhouse", "ashby", "workable", "workday")
 WAYBACK = "wayback"  # its source id in sources.csv
 WAYBACK_CDX = "https://web.archive.org/cdx/search/cdx"
-WAYBACK_TIMEOUT_S = 300  # their side scans the whole page for the filter, which can take minutes
+WAYBACK_TIMEOUT_S = (
+    300  # their side scans the whole page for the filter, which can take minutes
+)
 WAYBACK_GAP_S = 30  # as in sources.csv; a busy answer doubles the wait from here
 WAYBACK_BUSY = (502, 503, 504)  # busy, or a search that timed out on their side
 WAYBACK_MAX_WAIT_S = 30 * 60  # the wait stops doubling here
-WAYBACK_HOURLY_S = 60 * 60  # still busy after the longest wait: ask once an hour from then on
+WAYBACK_HOURLY_S = (
+    60 * 60
+)  # still busy after the longest wait: ask once an hour from then on
 # (hiring system, url prefix, a board's front page). Only front pages are asked for, one row per board;
 # every job page ever captured would be millions of rows.
 WAYBACK_QUERIES = (
@@ -62,8 +66,11 @@ ATS_LINK = re.compile(
     r"[a-z0-9-]+\.wd\d+\.myworkdayjobs\.com)/[^\s\"'<>)\]]*"
 )
 _HOST_TO_ATS = (
-    ("lever.co", "lever"), ("greenhouse.io", "greenhouse"), ("ashbyhq.com", "ashby"),
-    ("workable.com", "workable"), ("myworkdayjobs.com", "workday"),
+    ("lever.co", "lever"),
+    ("greenhouse.io", "greenhouse"),
+    ("ashbyhq.com", "ashby"),
+    ("workable.com", "workable"),
+    ("myworkdayjobs.com", "workday"),
 )
 
 
@@ -82,10 +89,18 @@ def board_from_url(url: str) -> tuple[str, str, dict[str, Any]] | None:
             return None
         if segments and _LOCALE.match(segments[0]):
             segments = segments[1:]
-        if not segments or segments[0].lower() in _NOT_SLUGS or not _SLUG.match(segments[0]):
+        if (
+            not segments
+            or segments[0].lower() in _NOT_SLUGS
+            or not _SLUG.match(segments[0])
+        ):
             return None
         site = segments[0]
-        return ats, f"{host}/{site}", {"host": host, "tenant": match.group(1), "site": site}
+        return (
+            ats,
+            f"{host}/{site}",
+            {"host": host, "tenant": match.group(1), "site": site},
+        )
 
     slug = segments[0] if segments else ""
     if ats == "greenhouse" and slug == "embed":
@@ -96,10 +111,14 @@ def board_from_url(url: str) -> tuple[str, str, dict[str, Any]] | None:
     return ats, slug, {}
 
 
-def discover(cfg: Config, *, force: bool = False, only: str | None = None) -> dict[str, int]:
+def discover(
+    cfg: Config, *, force: bool = False, only: str | None = None
+) -> dict[str, int]:
     """Read the newest crawl for every hiring system, or `only` one (the company lists are then skipped)."""
     if only is not None and only not in CRAWL_SYSTEMS:
-        raise SystemExit(f"no hiring system {only!r}; choose from {', '.join(CRAWL_SYSTEMS)}")
+        raise SystemExit(
+            f"no hiring system {only!r}; choose from {', '.join(CRAWL_SYSTEMS)}"
+        )
     systems = (only,) if only else CRAWL_SYSTEMS
     conn = db.connect(cfg.db_path)
     db.sync_sources(conn, cfg.sources_csv)
@@ -127,14 +146,18 @@ def discover(cfg: Config, *, force: bool = False, only: str | None = None) -> di
                 boards = list(_company_list_boards(fetcher, source))
                 counts["found"] += len(boards)
                 counts["new"] += _insert(conn, boards, found_via=source["id"])
-        counts["checked"] = check_new_boards(cfg, fetcher, systems if only else CHECKED_SYSTEMS)
+        counts["checked"] = check_new_boards(
+            cfg, fetcher, systems if only else CHECKED_SYSTEMS
+        )
     finally:
         fetcher.close()
         conn.close()
     return counts
 
 
-def _crawl_boards(fetcher: Fetcher, cdx_api: str, ats: str) -> tuple[list[tuple[str, str, dict[str, Any]]], bool]:
+def _crawl_boards(
+    fetcher: Fetcher, cdx_api: str, ats: str
+) -> tuple[list[tuple[str, str, dict[str, Any]]], bool]:
     """One hiring system's boards in the crawl, each once (a crawl holds many links per board), and
     whether every search finished. Boards from a search that failed partway are kept."""
     boards: list[tuple[str, str, dict[str, Any]]] = []
@@ -147,9 +170,13 @@ def _crawl_boards(fetcher: Fetcher, cdx_api: str, ats: str) -> tuple[list[tuple[
         if match_type:
             params["matchType"] = match_type
         try:
-            pages = fetcher.get(SOURCE_ID, cdx_api, kind="api", params=params | {"showNumPages": "true"}).json()["pages"]
+            pages = fetcher.get(
+                SOURCE_ID, cdx_api, kind="api", params=params | {"showNumPages": "true"}
+            ).json()["pages"]
             for number in range(int(pages)):
-                page = fetcher.get(SOURCE_ID, cdx_api, kind="api", params=params | {"page": number})
+                page = fetcher.get(
+                    SOURCE_ID, cdx_api, kind="api", params=params | {"page": number}
+                )
                 for line in page.text.splitlines():
                     if not line.strip():
                         continue
@@ -163,7 +190,9 @@ def _crawl_boards(fetcher: Fetcher, cdx_api: str, ats: str) -> tuple[list[tuple[
     return boards, complete
 
 
-def _wayback_boards(conn: sqlite3.Connection, fetcher: Fetcher, ats: str, *, force: bool) -> tuple[int, int]:
+def _wayback_boards(
+    conn: sqlite3.Connection, fetcher: Fetcher, ats: str, *, force: bool
+) -> tuple[int, int]:
     """Board front pages in the Wayback Machine's index, page by page. Each page's boards are saved as
     it comes, with the next page to ask for, so a run that stops resumes there. Returns (found, new)."""
     found = new = 0
@@ -173,23 +202,38 @@ def _wayback_boards(conn: sqlite3.Connection, fetcher: Fetcher, ats: str, *, for
         done, next_page = f"wayback_read:{ats}", f"wayback_page:{ats}"
         if force:
             db.set_setting(conn, next_page, "0")
-            db.set_setting(conn, done, "")  # a forced read that stops partway resumes like any other
+            db.set_setting(
+                conn, done, ""
+            )  # a forced read that stops partway resumes like any other
         elif db.get_setting(conn, done):
             log.info("Wayback index already read for %s", ats)
             continue
         query = {"url": prefix, "matchType": "prefix"}
-        rows = query | {"fl": "original", "collapse": "urlkey", "filter": ["statuscode:200", f"original:{front_page}"]}
+        rows = query | {
+            "fl": "original",
+            "collapse": "urlkey",
+            "filter": ["statuscode:200", f"original:{front_page}"],
+        }
         start = number = int(db.get_setting(conn, next_page) or 0)
         try:
             pages = int(_wayback_get(fetcher, query | {"showNumPages": "true"}).strip())
             for number in range(start, pages):
                 text = _wayback_get(fetcher, rows | {"page": number})
-                boards = [board for line in text.splitlines()
-                          if (board := board_from_url(line.strip())) and board[0] == ats]
+                boards = [
+                    board
+                    for line in text.splitlines()
+                    if (board := board_from_url(line.strip())) and board[0] == ats
+                ]
                 found += len(boards)
                 new += _insert(conn, boards, found_via=WAYBACK)
                 db.set_setting(conn, next_page, str(number + 1))
-                log.info("Wayback %s page %d of %d: %d boards", ats, number + 1, pages, len(boards))
+                log.info(
+                    "Wayback %s page %d of %d: %d boards",
+                    ats,
+                    number + 1,
+                    pages,
+                    len(boards),
+                )
             db.set_setting(conn, done, db.utc_now())
         except (FetchError, ValueError) as exc:
             log.warning("Wayback query %s stopped at page %d: %r", prefix, number, exc)
@@ -203,17 +247,29 @@ def _wayback_get(fetcher: Fetcher, params: dict[str, Any]) -> str:
     wait = WAYBACK_GAP_S
     while True:
         try:
-            return fetcher.get(WAYBACK, WAYBACK_CDX, kind="api", params=params, timeout_s=WAYBACK_TIMEOUT_S,
-                               retries=0).text
+            return fetcher.get(
+                WAYBACK,
+                WAYBACK_CDX,
+                kind="api",
+                params=params,
+                timeout_s=WAYBACK_TIMEOUT_S,
+                retries=0,
+            ).text
         except FetchError as exc:
             if not (exc.status in WAYBACK_BUSY or isinstance(exc, NetworkError)):
                 raise
-            wait = WAYBACK_HOURLY_S if wait >= WAYBACK_MAX_WAIT_S else min(wait * 2, WAYBACK_MAX_WAIT_S)
+            wait = (
+                WAYBACK_HOURLY_S
+                if wait >= WAYBACK_MAX_WAIT_S
+                else min(wait * 2, WAYBACK_MAX_WAIT_S)
+            )
             log.info("Wayback index busy; asking again in %d s", wait)
             time.sleep(wait)
 
 
-def _company_list_boards(fetcher: Fetcher, source: sqlite3.Row) -> Iterable[tuple[str, str, dict[str, Any]]]:
+def _company_list_boards(
+    fetcher: Fetcher, source: sqlite3.Row
+) -> Iterable[tuple[str, str, dict[str, Any]]]:
     """Hiring-system links on a company list, and on the pages it links to when "follow" is set."""
     config = db.loads(source["config"], {})
     follow = re.compile(config["follow"]) if config.get("follow") else None
@@ -236,7 +292,12 @@ def _boards_in(text: str) -> Iterable[tuple[str, str, dict[str, Any]]]:
             yield board
 
 
-def _insert(conn: sqlite3.Connection, boards: list[tuple[str, str, dict[str, Any]]], *, found_via: str) -> int:
+def _insert(
+    conn: sqlite3.Connection,
+    boards: list[tuple[str, str, dict[str, Any]]],
+    *,
+    found_via: str,
+) -> int:
     """Insert boards not already known (the (ats, slug) key ignores repeats). Returns how many were new."""
     before = conn.execute("SELECT COUNT(*) FROM companies").fetchone()[0]
     with db.transaction(conn):
@@ -247,7 +308,9 @@ def _insert(conn: sqlite3.Connection, boards: list[tuple[str, str, dict[str, Any
     return conn.execute("SELECT COUNT(*) FROM companies").fetchone()[0] - before
 
 
-def check_new_boards(cfg: Config, fetcher: Fetcher, systems: tuple[str, ...] = CHECKED_SYSTEMS) -> int:
+def check_new_boards(
+    cfg: Config, fetcher: Fetcher, systems: tuple[str, ...] = CHECKED_SYSTEMS
+) -> int:
     """One list call per new board, one hiring system per thread, the systems side by side."""
 
     def check(ats: str) -> int:
@@ -255,7 +318,9 @@ def check_new_boards(cfg: Config, fetcher: Fetcher, systems: tuple[str, ...] = C
         collector = collectors.get(ats)
         checked = 0
         try:
-            for board in conn.execute("SELECT * FROM companies WHERE ats = ? AND tier = 'new'", (ats,)).fetchall():
+            for board in conn.execute(
+                "SELECT * FROM companies WHERE ats = ? AND tier = 'new'", (ats,)
+            ).fetchall():
                 ctx = Context(
                     source_id=ats,
                     config=db.loads(board["extra"], {}),
@@ -270,7 +335,9 @@ def check_new_boards(cfg: Config, fetcher: Fetcher, systems: tuple[str, ...] = C
                 except BoardGone:
                     count, tier = 0, "dead"
                 except SourceBlocked as exc:
-                    log.warning("%s board %s check blocked: %r", ats, board["slug"], exc)
+                    log.warning(
+                        "%s board %s check blocked: %r", ats, board["slug"], exc
+                    )
                     if ats == "workday":
                         continue  # each Workday board is its own site
                     break  # the shared API host pushed back: no more checks there this run

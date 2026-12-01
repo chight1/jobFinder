@@ -9,7 +9,15 @@ PAY_CFG = {"full_usd": 120_000, "zero_usd": 40_000, "at_floor": 0.7, "unknown": 
 
 @pytest.mark.parametrize(
     ("usd", "part"),
-    [(150_000, 1.0), (120_000, 1.0), (110_000, 0.85), (100_000, 0.7), (70_000, 0.35), (40_000, 0.0), (None, 0.4)],
+    [
+        (150_000, 1.0),
+        (120_000, 1.0),
+        (110_000, 0.85),
+        (100_000, 0.7),
+        (70_000, 0.35),
+        (40_000, 0.0),
+        (None, 0.4),
+    ],
 )
 def test_pay_part(usd, part, profile):
     assert score._pay_part(usd, profile, PAY_CFG) == pytest.approx(part)
@@ -17,7 +25,9 @@ def test_pay_part(usd, part, profile):
 
 def test_annual_usd_conversions():
     rates = {"USD": 1.0, "JPY": 0.0067}
-    assert score.annual_usd(500_000, None, "JPY", "month", rates) == pytest.approx(500_000 * 12 * 0.0067)
+    assert score.annual_usd(500_000, None, "JPY", "month", rates) == pytest.approx(
+        500_000 * 12 * 0.0067
+    )
     assert score.annual_usd(50, 70, "USD", "hour", rates) == pytest.approx(60 * 2000)
     assert score.annual_usd(None, None, "USD", "year", rates) is None
     assert score.annual_usd(100, 200, "XYZ", "year", rates) is None
@@ -26,24 +36,43 @@ def test_annual_usd_conversions():
 @pytest.mark.parametrize(
     ("overlap", "part"),
     [
-        ({"time_zone": "UTC+9", "start_hour": 9, "end_hour": 18}, 1.0),  # 09:00-18:00 JST
-        ({"time_zone": "UTC", "start_hour": 11, "end_hour": 14}, 0.5),  # 20:00-23:00 JST
-        ({"time_zone": "UTC-5", "start_hour": 9, "end_hour": 17}, 0.1),  # 23:00-07:00 JST
+        (
+            {"time_zone": "UTC+9", "start_hour": 9, "end_hour": 18},
+            1.0,
+        ),  # 09:00-18:00 JST
+        (
+            {"time_zone": "UTC", "start_hour": 11, "end_hour": 14},
+            0.5,
+        ),  # 20:00-23:00 JST
+        (
+            {"time_zone": "UTC-5", "start_hour": 9, "end_hour": 17},
+            0.1,
+        ),  # 23:00-07:00 JST
         ({"time_zone": "Nowhere/Mars", "start_hour": 9, "end_hour": 17}, 0.6),
         (None, 0.6),
     ],
 )
 def test_balance_part(overlap, part, cfg):
-    assert score._balance_part({"overlap": overlap}, cfg.score["balance"]) == pytest.approx(part)
+    assert score._balance_part(
+        {"overlap": overlap}, cfg.score["balance"]
+    ) == pytest.approx(part)
 
 
 def test_balance_multipliers(cfg):
-    facts = {"overlap": {"time_zone": "JST", "start_hour": 10, "end_hour": 18}, "overtime": "heavy", "on_call": "yes"}
-    assert score._balance_part(facts, cfg.score["balance"]) == pytest.approx(1.0 * 0.5 * 0.8)
+    facts = {
+        "overlap": {"time_zone": "JST", "start_hour": 10, "end_hour": 18},
+        "overtime": "heavy",
+        "on_call": "yes",
+    }
+    assert score._balance_part(facts, cfg.score["balance"]) == pytest.approx(
+        1.0 * 0.5 * 0.8
+    )
 
 
 def test_overlap_split_at_midnight():
-    intervals = score.overlap_in_jst({"time_zone": "UTC", "start_hour": 13, "end_hour": 17})
+    intervals = score.overlap_in_jst(
+        {"time_zone": "UTC", "start_hour": 13, "end_hour": 17}
+    )
     assert intervals == [(22.0, 24.0), (0.0, 2.0)]
 
 
@@ -59,7 +88,9 @@ def test_overlap_split_at_midnight():
     ],
 )
 def test_stack_part(facts, part, cfg):
-    assert score._stack_part(facts, cfg.profile, cfg.score["stack"]) == pytest.approx(part)
+    assert score._stack_part(facts, cfg.profile, cfg.score["stack"]) == pytest.approx(
+        part
+    )
 
 
 @pytest.mark.parametrize(
@@ -74,7 +105,9 @@ def test_stack_part(facts, part, cfg):
     ],
 )
 def test_seniority_part(facts, part, cfg):
-    assert score._seniority_part(facts, cfg.profile, cfg.score["seniority"]) == pytest.approx(part)
+    assert score._seniority_part(
+        facts, cfg.profile, cfg.score["seniority"]
+    ) == pytest.approx(part)
 
 
 @pytest.mark.parametrize(
@@ -82,14 +115,26 @@ def test_seniority_part(facts, part, cfg):
     [
         ({"work_mode": "remote", "open_to_japan_resident": "yes"}, 1.0),
         ({"work_mode": "onsite", "office_city": "Osaka"}, 1.0),
-        ({"work_mode": "hybrid", "office_city": "Tokyo", "office_days_per_week": 2}, 0.5),
-        ({"work_mode": "hybrid", "office_city": "Shibuya", "office_days_per_week": 3}, 0.3),
+        (
+            {"work_mode": "hybrid", "office_city": "Tokyo", "office_days_per_week": 2},
+            0.5,
+        ),
+        (
+            {
+                "work_mode": "hybrid",
+                "office_city": "Shibuya",
+                "office_days_per_week": 3,
+            },
+            0.3,
+        ),
         ({"work_mode": "hybrid", "office_city": "Tokyo"}, 0.3),
         ({"work_mode": "hybrid", "office_city": None}, 0.6),
     ],
 )
 def test_location_part(facts, part, cfg, gaz):
-    assert score._location_part(facts, cfg.profile, gaz, cfg.score["location"]) == pytest.approx(part)
+    assert score._location_part(
+        facts, cfg.profile, gaz, cfg.score["location"]
+    ) == pytest.approx(part)
 
 
 UNICORN = {

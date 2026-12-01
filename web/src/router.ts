@@ -14,18 +14,34 @@ declare module "vue-router" {
   }
 }
 
-const id = (route: { params: Record<string, unknown> }) => ({ id: Number(route.params.id) });
+const id = (route: { params: Record<string, unknown> }) => ({
+  id: Number(route.params.id),
+});
 
 export const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
     { path: "/", redirect: "/jobs" },
     { path: "/jobs", component: JobsView, meta: { title: "Jobs" } },
-    { path: "/jobs/:id(\\d+)", component: JobView, props: id, meta: { title: "Job" } },
-    { path: "/packets/:id(\\d+)", component: PacketView, props: id, meta: { title: "Packet" } },
+    {
+      path: "/jobs/:id(\\d+)",
+      component: JobView,
+      props: id,
+      meta: { title: "Job" },
+    },
+    {
+      path: "/packets/:id(\\d+)",
+      component: PacketView,
+      props: id,
+      meta: { title: "Packet" },
+    },
     { path: "/skills", component: SkillsView, meta: { title: "Skills" } },
     { path: "/health", component: HealthView, meta: { title: "Health" } },
-    { path: "/blacklist", component: BlacklistView, meta: { title: "Blacklist" } },
+    {
+      path: "/blacklist",
+      component: BlacklistView,
+      meta: { title: "Blacklist" },
+    },
     { path: "/activity", component: ActivityView, meta: { title: "Activity" } },
     { path: "/data", component: DataView, meta: { title: "Data" } },
   ],

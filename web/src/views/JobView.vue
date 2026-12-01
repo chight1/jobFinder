@@ -12,12 +12,17 @@ const problem = ref("");
 
 async function load() {
   try {
-    const { data, response } = await api.GET("/jobs/{job_id}", { params: { path: { job_id: props.id } } });
+    const { data, response } = await api.GET("/jobs/{job_id}", {
+      params: { path: { job_id: props.id } },
+    });
     if (data) {
       job.value = data;
       document.title = `Job #${data.id} · jobFinder`;
     } else {
-      problem.value = response.status === 404 ? `There is no job #${props.id}.` : "The server could not load this job.";
+      problem.value =
+        response.status === 404
+          ? `There is no job #${props.id}.`
+          : "The server could not load this job.";
     }
   } catch {
     problem.value = "The server did not answer. Is jobfinder serve running?";
@@ -26,7 +31,8 @@ async function load() {
 load();
 
 const day = (iso: string | null) => iso?.slice(0, 10) ?? "";
-const minute = (iso: string | null) => iso?.slice(0, 16).replace("T", " ") ?? "";
+const minute = (iso: string | null) =>
+  iso?.slice(0, 16).replace("T", " ") ?? "";
 
 /** A fact as text: lists joined, objects as JSON. null shows as a muted "null" in the template. */
 function factText(value: unknown): string {
@@ -41,14 +47,23 @@ function factText(value: unknown): string {
   <template v-else-if="job">
     <header class="view-head">
       <h1>
-        <a v-if="job.url" :href="job.url" target="_blank" rel="noreferrer">{{ job.title }}</a>
+        <a v-if="job.url" :href="job.url" target="_blank" rel="noreferrer">{{
+          job.title
+        }}</a>
         <template v-else>Job</template>
         <span class="count">#{{ job.id }}</span>
       </h1>
     </header>
     <p class="meta">
-      {{ job.company }}<template v-if="job.location"> · {{ job.location }}</template>
-      <span v-for="badge in job.badges" :key="badge" class="badge" :class="badge">{{ capitalized(badge) }}</span>
+      {{ job.company
+      }}<template v-if="job.location"> · {{ job.location }}</template>
+      <span
+        v-for="badge in job.badges"
+        :key="badge"
+        class="badge"
+        :class="badge"
+        >{{ capitalized(badge) }}</span
+      >
     </p>
 
     <section>
@@ -59,7 +74,10 @@ function factText(value: unknown): string {
         <template v-if="job.removal_rule">
           <dt>Removed by</dt>
           <dd>
-            <strong>{{ job.removal_rule }}</strong><template v-if="job.removal_quote">: “{{ job.removal_quote }}”</template>
+            <strong>{{ job.removal_rule }}</strong
+            ><template v-if="job.removal_quote"
+              >: “{{ job.removal_quote }}”</template
+            >
           </dd>
         </template>
         <template v-if="job.restored_rules.length">
@@ -69,17 +87,32 @@ function factText(value: unknown): string {
         <dt>Rating</dt>
         <dd>
           <template v-if="job.rating">
-            <span class="dot inline" :class="job.rating" aria-pressed="true"></span> {{ capitalized(job.rating) }}
+            <span
+              class="dot inline"
+              :class="job.rating"
+              aria-pressed="true"
+            ></span>
+            {{ capitalized(job.rating) }}
           </template>
           <span v-else class="muted">Not rated</span>
         </dd>
         <dt>Status</dt>
         <dd>
-          {{ statusName(job.status) }}<template v-if="job.status_at"> since {{ day(job.status_at) }}</template>
-          <template v-if="job.follow_up_on"> · follow up {{ job.follow_up_on }}</template>
+          {{ statusName(job.status)
+          }}<template v-if="job.status_at">
+            since {{ day(job.status_at) }}</template
+          >
+          <template v-if="job.follow_up_on">
+            · follow up {{ job.follow_up_on }}</template
+          >
         </dd>
         <dt>First seen</dt>
-        <dd>{{ minute(job.first_seen_at) }}<template v-if="job.listed_at"> · listed {{ minute(job.listed_at) }}</template></dd>
+        <dd>
+          {{ minute(job.first_seen_at)
+          }}<template v-if="job.listed_at">
+            · listed {{ minute(job.listed_at) }}</template
+          >
+        </dd>
         <dt>Queue order</dt>
         <dd>prescore {{ job.prescore }}</dd>
         <dt>Dedupe key</dt>
@@ -104,7 +137,10 @@ function factText(value: unknown): string {
         <dl class="kv">
           <template v-for="(value, name) in job.facts" :key="name">
             <dt>{{ name }}</dt>
-            <dd><span v-if="value === null" class="muted">null</span><template v-else>{{ factText(value) }}</template></dd>
+            <dd>
+              <span v-if="value === null" class="muted">null</span
+              ><template v-else>{{ factText(value) }}</template>
+            </dd>
           </template>
         </dl>
         <template v-if="Object.keys(job.evidence).length">
@@ -118,23 +154,35 @@ function factText(value: unknown): string {
         </template>
       </template>
       <p v-else class="empty">
-        Not extracted<template v-if="job.stage === 'extract_failed'">: the model gave no valid answer</template>.
+        Not extracted<template v-if="job.stage === 'extract_failed'"
+          >: the model gave no valid answer</template
+        >.
       </p>
     </section>
 
     <section>
-      <h2>Seen at <span class="count">{{ job.sightings.length }}</span></h2>
+      <h2>
+        Seen at <span class="count">{{ job.sightings.length }}</span>
+      </h2>
       <div class="table-wrap">
         <table class="data">
           <thead>
             <tr>
-              <th>Source</th><th>Title</th><th>Company</th><th>Location</th><th>First seen</th><th>Last seen</th>
+              <th>Source</th>
+              <th>Title</th>
+              <th>Company</th>
+              <th>Location</th>
+              <th>First seen</th>
+              <th>Last seen</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="s in job.sightings" :key="s.id">
               <td>
-                <a :href="s.url" target="_blank" rel="noreferrer">{{ s.source }}</a><template v-if="s.primary"> (primary)</template>
+                <a :href="s.url" target="_blank" rel="noreferrer">{{
+                  s.source
+                }}</a
+                ><template v-if="s.primary"> (primary)</template>
               </td>
               <td>{{ s.title }}</td>
               <td>{{ s.company }}</td>
@@ -151,18 +199,28 @@ function factText(value: unknown): string {
     </section>
 
     <section>
-      <h2>Model calls <span class="count">{{ job.model_calls.length }}</span></h2>
+      <h2>
+        Model calls <span class="count">{{ job.model_calls.length }}</span>
+      </h2>
       <ul v-if="job.model_calls.length" class="plain">
         <li v-for="(call, i) in job.model_calls" :key="i">
-          {{ call.at.slice(0, 19).replace("T", " ") }} · {{ call.kind }} · {{ call.seconds?.toFixed(1) ?? "?" }} s ·
-          <template v-if="call.ok">ok</template><span v-else class="flag">{{ call.error || "failed" }}</span>
+          {{ call.at.slice(0, 19).replace("T", " ") }} · {{ call.kind }} ·
+          {{ call.seconds?.toFixed(1) ?? "?" }} s ·
+          <template v-if="call.ok">ok</template
+          ><span v-else class="flag">{{ call.error || "failed" }}</span>
         </li>
       </ul>
       <p v-else class="empty">None yet.</p>
-      <p v-for="pair in job.pairs" :key="`${pair.job_a}-${pair.job_b}`" class="meta">
-        Possible duplicate: <RouterLink :to="`/jobs/${pair.job_a}`">#{{ pair.job_a }}</RouterLink> /
+      <p
+        v-for="pair in job.pairs"
+        :key="`${pair.job_a}-${pair.job_b}`"
+        class="meta"
+      >
+        Possible duplicate:
+        <RouterLink :to="`/jobs/${pair.job_a}`">#{{ pair.job_a }}</RouterLink> /
         <RouterLink :to="`/jobs/${pair.job_b}`">#{{ pair.job_b }}</RouterLink>
-        · {{ pair.verdict || "waiting for the model" }}<template v-if="pair.decided_by"> ({{ pair.decided_by }})</template>
+        · {{ pair.verdict || "waiting for the model"
+        }}<template v-if="pair.decided_by"> ({{ pair.decided_by }})</template>
       </p>
     </section>
 

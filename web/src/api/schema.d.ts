@@ -4,1831 +4,1859 @@
  */
 
 export interface paths {
-    "/jobs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Jobs
-         * @description Every job the filters let through, best first. Each filter takes the options that are on as
-         *     repeated parameters (?status=applied&status=interviewing); one it leaves out uses its defaults,
-         *     and the reply lists every filter's options. `after` is for an open page to add the jobs the
-         *     model finishes.
-         */
-        get: operations["jobs_jobs_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+  "/jobs": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/jobs/{job_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Job
-         * @description Everything known about one job: state, score parts, the model's facts and evidence, every place
-         *     it was seen, its model calls and duplicate checks, and the description.
-         */
-        get: operations["job_jobs__job_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    /**
+     * Jobs
+     * @description Every job the filters let through, best first. Each filter takes the options that are on as
+     *     repeated parameters (?status=applied&status=interviewing); one it leaves out uses its defaults,
+     *     and the reply lists every filter's options. `after` is for an open page to add the jobs the
+     *     model finishes.
+     */
+    get: operations["jobs_jobs_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/jobs/{job_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/data/{table}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Data
-         * @description One page of a table, read-only, newest rows first; q keeps rows with that text in any column.
-         */
-        get: operations["data_data__table__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    /**
+     * Job
+     * @description Everything known about one job: state, score parts, the model's facts and evidence, every place
+     *     it was seen, its model calls and duplicate checks, and the description.
+     */
+    get: operations["job_jobs__job_id__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/data/{table}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/packets/{job_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Packet
-         * @description The application packet drafted for a job marked apply.
-         */
-        get: operations["packet_packets__job_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    /**
+     * Data
+     * @description One page of a table, read-only, newest rows first; q keeps rows with that text in any column.
+     */
+    get: operations["data_data__table__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/packets/{job_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/activity": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Activity
-         * @description What each running command and worker is doing, queue progress, the latest web requests and model
-         *     calls in time order, and the end of the log. The page asks again every few seconds.
-         */
-        get: operations["activity_activity_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    /**
+     * Packet
+     * @description The application packet drafted for a job marked apply.
+     */
+    get: operations["packet_packets__job_id__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/activity": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/health": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Health
-         * @description How each source and the model are doing, and the last backup.
-         */
-        get: operations["health_health_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    /**
+     * Activity
+     * @description What each running command and worker is doing, queue progress, the latest web requests and model
+     *     calls in time order, and the end of the log. The page asks again every few seconds.
+     */
+    get: operations["activity_activity_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/health": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/model": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Model
-         * @description Whether the model worker is running, paused or stopped. The Health page asks every few seconds.
-         */
-        get: operations["model_model_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    /**
+     * Health
+     * @description How each source and the model are doing, and the last backup.
+     */
+    get: operations["health_health_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/model": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/model/pause": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Pause Model
-         * @description The worker finishes the task it has, then takes no more until Play.
-         */
-        post: operations["pause_model_model_pause_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    /**
+     * Model
+     * @description Whether the model worker is running, paused or stopped. The Health page asks every few seconds.
+     */
+    get: operations["model_model_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/model/pause": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/model/stop": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Stop Model
-         * @description End the worker at once, mid-task; the job it had stays queued. It stays paused, so a worker
-         *     started again (at logon, say) waits for Play.
-         */
-        post: operations["stop_model_model_stop_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get?: never;
+    put?: never;
+    /**
+     * Pause Model
+     * @description The worker finishes the task it has, then takes no more until Play.
+     */
+    post: operations["pause_model_model_pause_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/model/stop": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/model/play": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Play Model
-         * @description Unpause the worker, or start one when none is running.
-         */
-        post: operations["play_model_model_play_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get?: never;
+    put?: never;
+    /**
+     * Stop Model
+     * @description End the worker at once, mid-task; the job it had stays queued. It stays paused, so a worker
+     *     started again (at logon, say) waits for Play.
+     */
+    post: operations["stop_model_model_stop_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/model/play": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/sources/{source_id}/enable": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Enable Source
-         * @description Turn a source back on after failures: its fail streak and backoff are cleared.
-         */
-        post: operations["enable_source_sources__source_id__enable_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get?: never;
+    put?: never;
+    /**
+     * Play Model
+     * @description Unpause the worker, or start one when none is running.
+     */
+    post: operations["play_model_model_play_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/sources/{source_id}/enable": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/backup": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Backup Now
-         * @description Commit and push the data now, as the nightly run does.
-         */
-        post: operations["backup_now_backup_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get?: never;
+    put?: never;
+    /**
+     * Enable Source
+     * @description Turn a source back on after failures: its fail streak and backoff are cleared.
+     */
+    post: operations["enable_source_sources__source_id__enable_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/backup": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/jobs/{job_id}/status": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Set Status
-         * @description Set a job's status. "none" clears it, and the job goes back to the lists as if never marked.
-         *     Marking a job applied sets a follow-up date. An undo passes the earlier status's time and
-         *     follow-up date, which are then stored as given.
-         */
-        post: operations["set_status_jobs__job_id__status_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get?: never;
+    put?: never;
+    /**
+     * Backup Now
+     * @description Commit and push the data now, as the nightly run does.
+     */
+    post: operations["backup_now_backup_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/jobs/{job_id}/status": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/jobs/{job_id}/rating": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Set Rating
-         * @description Rate a job. Picking the current color again clears it.
-         */
-        post: operations["set_rating_jobs__job_id__rating_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get?: never;
+    put?: never;
+    /**
+     * Set Status
+     * @description Set a job's status. "none" clears it, and the job goes back to the lists as if never marked.
+     *     Marking a job applied sets a follow-up date. An undo passes the earlier status's time and
+     *     follow-up date, which are then stored as given.
+     */
+    post: operations["set_status_jobs__job_id__status_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/jobs/{job_id}/rating": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/jobs/{job_id}/japanese": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Set Japanese
-         * @description Move a job to the Japanese list or the main one, whatever the model said. It stays put when
-         *     the job is scored again.
-         */
-        post: operations["set_japanese_jobs__job_id__japanese_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get?: never;
+    put?: never;
+    /**
+     * Set Rating
+     * @description Rate a job. Picking the current color again clears it.
+     */
+    post: operations["set_rating_jobs__job_id__rating_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/jobs/{job_id}/japanese": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/jobs/{job_id}/restore": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Restore
-         * @description Put a removed job back; the same rule never removes it again. A job the model read is judged
-         *     again from its facts; a code-removed one goes to the model queue.
-         */
-        post: operations["restore_jobs__job_id__restore_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get?: never;
+    put?: never;
+    /**
+     * Set Japanese
+     * @description Move a job to the Japanese list or the main one, whatever the model said. It stays put when
+     *     the job is scored again.
+     */
+    post: operations["set_japanese_jobs__job_id__japanese_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/jobs/{job_id}/restore": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/blacklist": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Blacklisted
-         * @description Every blacklisted employer, newest first.
-         */
-        get: operations["blacklisted_blacklist_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get?: never;
+    put?: never;
+    /**
+     * Restore
+     * @description Put a removed job back; the same rule never removes it again. A job the model read is judged
+     *     again from its facts; a code-removed one goes to the model queue.
+     */
+    post: operations["restore_jobs__job_id__restore_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/blacklist": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/jobs/{job_id}/blacklist": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Blacklist Employer
-         * @description Blacklist this job's employer: its jobs are hidden now, and the ones later runs find are
-         *     code-removed.
-         */
-        post: operations["blacklist_employer_jobs__job_id__blacklist_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    /**
+     * Blacklisted
+     * @description Every blacklisted employer, newest first.
+     */
+    get: operations["blacklisted_blacklist_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/jobs/{job_id}/blacklist": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/blacklist/remove": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Unblacklist
-         * @description Take an employer off the blacklist; its jobs come back where they were.
-         */
-        post: operations["unblacklist_blacklist_remove_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get?: never;
+    put?: never;
+    /**
+     * Blacklist Employer
+     * @description Blacklist this job's employer: its jobs are hidden now, and the ones later runs find are
+     *     code-removed.
+     */
+    post: operations["blacklist_employer_jobs__job_id__blacklist_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/blacklist/remove": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/skills": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Skills
-         * @description Every skill the jobs name, most common first. scope "kept" counts the jobs still in play,
-         *     "all" every job the model has read; jobs that require Japanese count only with japanese=true.
-         */
-        get: operations["skills_skills_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get?: never;
+    put?: never;
+    /**
+     * Unblacklist
+     * @description Take an employer off the blacklist; its jobs come back where they were.
+     */
+    post: operations["unblacklist_blacklist_remove_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/skills": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/skills/level": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Set Skill Level
-         * @description Change a skill's level in profile.toml (0 removes it), then rescore every job that has facts.
-         */
-        post: operations["set_skill_level_skills_level_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    /**
+     * Skills
+     * @description Every skill the jobs name, most common first. scope "kept" counts the jobs still in play,
+     *     "all" every job the model has read; jobs that require Japanese count only with japanese=true.
+     */
+    get: operations["skills_skills_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/skills/level": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
+    get?: never;
+    put?: never;
+    /**
+     * Set Skill Level
+     * @description Change a skill's level in profile.toml (0 removes it), then rescore every job that has facts.
+     */
+    post: operations["set_skill_level_skills_level_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
-    schemas: {
-        /** Activity */
-        Activity: {
-            /** Running */
-            running: components["schemas"]["Worker"][];
-            progress: components["schemas"]["Progress"];
-            /**
-             * Feed
-             * @description The latest web requests and model calls, newest first
-             */
-            feed: components["schemas"]["Event"][];
-            /**
-             * Log
-             * @description The last lines of jobfinder.log
-             */
-            log: string[];
-        };
-        /** BackupState */
-        BackupState: {
-            /**
-             * At
-             * @description When the last backup ran (UTC); null before the first
-             */
-            at: string | null;
-            /**
-             * Status
-             * @description Its result; starts with 'failed' when it failed
-             */
-            status: string | null;
-            /**
-             * Folder
-             * @description The data repository it commits to
-             */
-            folder: string;
-        };
-        /** BlacklistEntry */
-        BlacklistEntry: {
-            /**
-             * Company Norm
-             * @description The employer as dedupe compares it; the key to remove it by
-             */
-            company_norm: string;
-            /** Company */
-            company: string;
-            /** Added At */
-            added_at: string;
-            /**
-             * Hidden
-             * @description Jobs from this employer the blacklist hides
-             */
-            hidden: number;
-        };
-        /** Blacklisted */
-        Blacklisted: {
-            /** Company */
-            company: string;
-            /**
-             * Company Norm
-             * @description The blacklist's key, to take the employer off again
-             */
-            company_norm: string;
-            /**
-             * Hidden
-             * @description Stored jobs from this employer that were hidden
-             */
-            hidden: number;
-        };
-        /** DupePair */
-        DupePair: {
-            /** Job A */
-            job_a: number;
-            /** Job B */
-            job_b: number;
-            /**
-             * Verdict
-             * @description same, different or probably_same; null while waiting for the model
-             */
-            verdict: string | null;
-            /** Decided By */
-            decided_by: string | null;
-        };
-        /** Event */
-        Event: {
-            /** At */
-            at: string;
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "web" | "model";
-            /**
-             * Who
-             * @description The source of a request, or the kind of model call
-             */
-            who: string;
-            /**
-             * What
-             * @description HTTP status, 'no reply', or ok / failed / invalid reply
-             */
-            what: string;
-            /**
-             * Detail
-             * @description The URL requested, or '#id' of the job a model call was about
-             */
-            detail: string;
-            /** Seconds */
-            seconds: number | null;
-            /** Error */
-            error: string | null;
-            /** Bad */
-            bad: boolean;
-        };
-        /** FilterState */
-        FilterState: {
-            /** Key */
-            key: string;
-            /** Label */
-            label: string;
-            /**
-             * Look
-             * @enum {string}
-             */
-            look: "buttons" | "dots";
-            /** Options */
-            options: components["schemas"]["OptionState"][];
-        };
-        /** HTTPValidationError */
-        HTTPValidationError: {
-            /** Detail */
-            detail?: components["schemas"]["ValidationError"][];
-        };
-        /** Health */
-        Health: {
-            /**
-             * Seconds Per Job
-             * @description Average over the last 200 extractions
-             */
-            seconds_per_job: number | null;
-            /** Queue */
-            queue: number;
-            /**
-             * Hours
-             * @description Hours of model time the queue takes at that speed
-             */
-            hours: number | null;
-            /**
-             * Model Flags
-             * @description extraction failing, model behind
-             */
-            model_flags: string[];
-            last_run: components["schemas"]["RunTotals"] | null;
-            /**
-             * Boards
-             * @description Company boards per tier
-             */
-            boards: {
-                [key: string]: number;
-            };
-            backup: components["schemas"]["BackupState"];
-            /** Sources */
-            sources: components["schemas"]["SourceHealth"][];
-        };
-        /** JapaneseChange */
-        JapaneseChange: {
-            /**
-             * Japanese
-             * @description true moves the job to the Japanese list, false to the main one
-             */
-            japanese: boolean;
-        };
-        /**
-         * JobCard
-         * @description One job as a tile shows it.
-         */
-        JobCard: {
-            /** Id */
-            id: number;
-            /** Title */
-            title: string;
-            /**
-             * Url
-             * @description The primary sighting's link
-             */
-            url: string;
-            /** Company */
-            company: string;
-            /** Work Mode */
-            work_mode: string | null;
-            /**
-             * Place
-             * @description The office city; else, for a job that is not remote, the posting's location
-             */
-            place: string;
-            /**
-             * Pay Usd
-             * @description Yearly pay in dollars, e.g. '$110k–$140k'; null when not listed
-             */
-            pay_usd: string | null;
-            /**
-             * Pay
-             * @description In the posting's currency and in dollars, e.g. '9,000,000 JPY/year ($60k)'
-             */
-            pay: string;
-            /** Primary Language */
-            primary_language: string | null;
-            /**
-             * Language Level
-             * @description Your level in the primary language; 0 when not in your profile
-             */
-            language_level: number;
-            /**
-             * Years Asked
-             * @description Years of experience the posting asks for
-             */
-            years_asked: number | null;
-            /**
-             * Years Over
-             * @description It asks for more years than you have
-             */
-            years_over: boolean;
-            /** Score */
-            score: number | null;
-            /** Badges */
-            badges: string[];
-            /** Rating */
-            rating: ("green" | "yellow" | "red") | null;
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "none" | "apply" | "applied" | "interviewing" | "rejected" | "ghosted" | "not_interested";
-            /** Status At */
-            status_at: string | null;
-            /**
-             * Follow Up On
-             * @description ISO date to follow up an application
-             */
-            follow_up_on: string | null;
-            /**
-             * Stage
-             * @description kept and japanese jobs can move between the main and Japanese lists
-             */
-            stage: string;
-            /** Removal Rule */
-            removal_rule: string | null;
-            /** Removal Quote */
-            removal_quote: string | null;
-            /**
-             * Source
-             * @description Where the primary sighting was seen
-             */
-            source: string;
-            /**
-             * Others
-             * @description Other places the same job was seen
-             */
-            others: components["schemas"]["Link"][];
-            /**
-             * Probably Same
-             * @description Jobs judged probably the same position
-             */
-            probably_same: number[];
-            /** Has Packet */
-            has_packet: boolean;
-            /** Skills */
-            skills: components["schemas"]["SkillChip"][];
-        };
-        /**
-         * JobDetail
-         * @description Everything known about one job, for its page.
-         */
-        JobDetail: {
-            /** Id */
-            id: number;
-            /** Title */
-            title: string;
-            /** Url */
-            url: string | null;
-            /** Company */
-            company: string;
-            /** Location */
-            location: string;
-            /** Badges */
-            badges: string[];
-            /** Stage */
-            stage: string;
-            /** Removal Rule */
-            removal_rule: string | null;
-            /** Removal Quote */
-            removal_quote: string | null;
-            /**
-             * Restored Rules
-             * @description Removal rules this job was restored from; they never remove it again
-             */
-            restored_rules: string[];
-            /** Rating */
-            rating: ("green" | "yellow" | "red") | null;
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "none" | "apply" | "applied" | "interviewing" | "rejected" | "ghosted" | "not_interested";
-            /** Status At */
-            status_at: string | null;
-            /** Follow Up On */
-            follow_up_on: string | null;
-            /** First Seen At */
-            first_seen_at: string;
-            /** Listed At */
-            listed_at: string | null;
-            /**
-             * Prescore
-             * @description Queue order for the model
-             */
-            prescore: number;
-            /**
-             * Dedupe Key
-             * @description Normalized company, title and city: equal keys are the same job
-             */
-            dedupe_key: string[];
-            /** Score */
-            score: number | null;
-            /** Score Parts */
-            score_parts: {
-                [key: string]: number;
-            };
-            /** Reason Line */
-            reason_line: string | null;
-            /**
-             * Facts
-             * @description What the model read from the posting, evidence aside
-             */
-            facts: {
-                [key: string]: unknown;
-            };
-            /**
-             * Evidence
-             * @description The model's quote behind each removal-relevant fact
-             */
-            evidence: {
-                [key: string]: string;
-            };
-            /** Sightings */
-            sightings: components["schemas"]["SightingRow"][];
-            /**
-             * Source Fields
-             * @description The primary sighting's own fields from its source
-             */
-            source_fields: {
-                [key: string]: unknown;
-            };
-            /** Model Calls */
-            model_calls: components["schemas"]["ModelCall"][];
-            /** Pairs */
-            pairs: components["schemas"]["DupePair"][];
-            /** Description */
-            description: string;
-        };
-        /** JobList */
-        JobList: {
-            /** Jobs */
-            jobs: components["schemas"]["JobCard"][];
-            /**
-             * Total
-             * @description How many jobs the filters let through; at most MAX_JOBS come back
-             */
-            total: number;
-            /**
-             * Now
-             * @description Pass back as `after` to get only the jobs listed since
-             */
-            now: string;
-            /**
-             * Filters
-             * @description Every filter, with which options are on
-             */
-            filters: components["schemas"]["FilterState"][];
-        };
-        /** Link */
-        Link: {
-            /** Name */
-            name: string;
-            /** Url */
-            url: string;
-        };
-        /** ModelCall */
-        ModelCall: {
-            /** At */
-            at: string;
-            /**
-             * Kind
-             * @description extract, dupe or packet
-             */
-            kind: string;
-            /** Seconds */
-            seconds: number | null;
-            /** Ok */
-            ok: boolean;
-            /** Error */
-            error: string | null;
-        };
-        /** ModelWorker */
-        ModelWorker: {
-            /**
-             * State
-             * @description pausing: paused, but still finishing the task it had; stopped: no worker is running
-             * @enum {string}
-             */
-            state: "running" | "pausing" | "paused" | "stopped";
-            /**
-             * Doing
-             * @description Its Activity note, e.g. 'extracting #42 Backend Engineer'
-             */
-            doing: string | null;
-        };
-        /** Moved */
-        Moved: {
-            /**
-             * Stage
-             * @description japanese or kept; removed if a rule changed since the job was last scored
-             */
-            stage: string;
-        };
-        /** OptionState */
-        OptionState: {
-            /** Key */
-            key: string;
-            /** Label */
-            label: string;
-            /** On */
-            on: boolean;
-        };
-        /** Packet */
-        Packet: {
-            /** Job Id */
-            job_id: number;
-            /**
-             * Text
-             * @description The application packet, as Markdown
-             */
-            text: string;
-        };
-        /** ProfileSkill */
-        ProfileSkill: {
-            /** Name */
-            name: string;
-            /** Level */
-            level: number;
-        };
-        /** Progress */
-        Progress: {
-            /**
-             * Queue
-             * @description Jobs waiting for the model
-             */
-            queue: number;
-            /** Extracted Last Hour */
-            extracted_last_hour: number;
-            /** Requests Last Hour */
-            requests_last_hour: number;
-            /**
-             * Seconds Per Job
-             * @description Average over the last 20 extractions
-             */
-            seconds_per_job: number | null;
-            /**
-             * Time To Clear
-             * @description Model time the queue takes at that speed
-             */
-            time_to_clear: string | null;
-        };
-        /** RatingChange */
-        RatingChange: {
-            /**
-             * Rating
-             * @enum {string}
-             */
-            rating: "green" | "yellow" | "red";
-        };
-        /** RatingSaved */
-        RatingSaved: {
-            /**
-             * Rating
-             * @description null when the same color was picked again, which clears it
-             */
-            rating: ("green" | "yellow" | "red") | null;
-        };
-        /** Restored */
-        Restored: {
-            /**
-             * Stage
-             * @description queued for a code-removed job, else the stage its facts now give
-             */
-            stage: string;
-        };
-        /** RunTotals */
-        RunTotals: {
-            /** Started At */
-            started_at: string;
-            /**
-             * Fetched
-             * @default 0
-             */
-            fetched: number;
-            /**
-             * New Sightings
-             * @default 0
-             */
-            new_sightings: number;
-            /**
-             * New Jobs
-             * @default 0
-             */
-            new_jobs: number;
-            /**
-             * Removed By Code
-             * @default 0
-             */
-            removed_by_code: number;
-        };
-        /** SightingRow */
-        SightingRow: {
-            /** Id */
-            id: number;
-            /** Source */
-            source: string;
-            /** Url */
-            url: string;
-            /** Title */
-            title: string;
-            /** Company */
-            company: string;
-            /** Location */
-            location: string;
-            /** First Seen At */
-            first_seen_at: string;
-            /** Last Seen At */
-            last_seen_at: string;
-            /**
-             * Primary
-             * @description The sighting whose link and text the job shows
-             */
-            primary: boolean;
-        };
-        /** SkillChip */
-        SkillChip: {
-            /**
-             * Name
-             * @description As the posting spells it
-             */
-            name: string;
-            /**
-             * Key
-             * @description The merged name, for the skill's job list
-             */
-            key: string;
-            /**
-             * Level
-             * @description Your level in it; 0 when it is not in your profile
-             */
-            level: number;
-        };
-        /** SkillLevel */
-        SkillLevel: {
-            /**
-             * Name
-             * @description Any spelling; an entry already in the profile is changed in place
-             */
-            name: string;
-            /** Level */
-            level: number;
-        };
-        /** SkillLevelSaved */
-        SkillLevelSaved: {
-            /**
-             * Name
-             * @description The name the skill is stored under in profile.toml
-             */
-            name: string;
-            /** Level */
-            level: number;
-            /**
-             * Rescored
-             * @description How many jobs were rescored with the new level
-             */
-            rescored: number;
-        };
-        /** SkillRow */
-        SkillRow: {
-            /**
-             * Key
-             * @description The merged name every spelling maps to, e.g. 'javascript' for 'JS'
-             */
-            key: string;
-            /**
-             * Name
-             * @description The most common spelling
-             */
-            name: string;
-            /**
-             * Jobs
-             * @description How many of the counted jobs name it
-             */
-            jobs: number;
-            /**
-             * Share
-             * @description Fraction of the counted jobs that name it
-             */
-            share: number;
-            /**
-             * Main
-             * @description How many name it as the primary language
-             */
-            main: number;
-            /**
-             * Level
-             * @description Your level in profile.toml; 0 when it is not there
-             */
-            level: number;
-            /**
-             * Avg Score
-             * @description Average score of its jobs; null when none are scored
-             */
-            avg_score: number | null;
-        };
-        /** SkillsPage */
-        SkillsPage: {
-            /** Skills */
-            skills: components["schemas"]["SkillRow"][];
-            /**
-             * Job Count
-             * @description How many jobs were counted
-             */
-            job_count: number;
-            /**
-             * Unseen
-             * @description Skills in your profile that none of the counted jobs name
-             */
-            unseen: components["schemas"]["ProfileSkill"][];
-            /**
-             * Levels
-             * @description The levels a skill can have; 0 takes it out of the profile
-             */
-            levels: number[];
-        };
-        /** SourceHealth */
-        SourceHealth: {
-            /** Id */
-            id: string;
-            /** Name */
-            name: string;
-            /** Enabled */
-            enabled: boolean;
-            /** Last Run At */
-            last_run_at: string | null;
-            /** Last Status */
-            last_status: string | null;
-            /**
-             * Requests
-             * @description From the source's latest run, nightly or by hand
-             */
-            requests: number;
-            /** Parsed */
-            parsed: number;
-            /** New Jobs */
-            new_jobs: number;
-            /** Errors */
-            errors: number;
-            /**
-             * Average
-             * @description New jobs per night over the last 7 nightly runs; null before any
-             */
-            average: number | null;
-            /** Backoff Until */
-            backoff_until: string | null;
-            /**
-             * Min Delay S
-             * @description This source's own gap between requests, when it has one
-             */
-            min_delay_s: number | null;
-            /** Fail Streak */
-            fail_streak: number;
-            /**
-             * Flags
-             * @description disabled, blocked or parser broken
-             */
-            flags: string[];
-        };
-        /** StatusChange */
-        StatusChange: {
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "none" | "apply" | "applied" | "interviewing" | "rejected" | "ghosted" | "not_interested";
-            /**
-             * Status At
-             * @description When the status was set; now when left out
-             */
-            status_at?: string | null;
-            /**
-             * Follow Up On
-             * @description Taken as given when status_at is; else set by applied
-             */
-            follow_up_on?: string | null;
-        };
-        /** StatusSaved */
-        StatusSaved: {
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "none" | "apply" | "applied" | "interviewing" | "rejected" | "ghosted" | "not_interested";
-            /** Status At */
-            status_at: string | null;
-            /** Follow Up On */
-            follow_up_on: string | null;
-        };
-        /** TablePage */
-        TablePage: {
-            /** Table */
-            table: string;
-            /** Columns */
-            columns: string[];
-            /**
-             * Rows
-             * @description Cells as text, newest row first; long cells are cut short
-             */
-            rows: string[][];
-            /**
-             * Total
-             * @description Rows matching the search
-             */
-            total: number;
-            /** Page */
-            page: number;
-            /** Pages */
-            pages: number;
-            /**
-             * Tables
-             * @description Every table the page can show, with its row count
-             */
-            tables: {
-                [key: string]: number;
-            };
-        };
-        /** Unblacklist */
-        Unblacklist: {
-            /** Company Norm */
-            company_norm: string;
-        };
-        /** Unblacklisted */
-        Unblacklisted: {
-            /**
-             * Restored
-             * @description Jobs that came back
-             */
-            restored: number;
-        };
-        /** ValidationError */
-        ValidationError: {
-            /** Location */
-            loc: (string | number)[];
-            /** Message */
-            msg: string;
-            /** Error Type */
-            type: string;
-            /** Input */
-            input?: unknown;
-            /** Context */
-            ctx?: Record<string, never>;
-        };
-        /** Worker */
-        Worker: {
-            /**
-             * Worker
-             * @description e.g. run:nightly, fetch:tokyodev, model
-             */
-            worker: string;
-            /** Doing */
-            doing: string;
-            /**
-             * Age
-             * @description How long since it last reported, e.g. '2m 05s'
-             */
-            age: string;
-            /**
-             * Stale
-             * @description No report in a long time: its process has probably stopped
-             */
-            stale: boolean;
-        };
+  schemas: {
+    /** Activity */
+    Activity: {
+      /** Running */
+      running: components["schemas"]["Worker"][];
+      progress: components["schemas"]["Progress"];
+      /**
+       * Feed
+       * @description The latest web requests and model calls, newest first
+       */
+      feed: components["schemas"]["Event"][];
+      /**
+       * Log
+       * @description The last lines of jobfinder.log
+       */
+      log: string[];
     };
-    responses: never;
-    parameters: never;
-    requestBodies: never;
-    headers: never;
-    pathItems: never;
+    /** BackupState */
+    BackupState: {
+      /**
+       * At
+       * @description When the last backup ran (UTC); null before the first
+       */
+      at: string | null;
+      /**
+       * Status
+       * @description Its result; starts with 'failed' when it failed
+       */
+      status: string | null;
+      /**
+       * Folder
+       * @description The data repository it commits to
+       */
+      folder: string;
+    };
+    /** BlacklistEntry */
+    BlacklistEntry: {
+      /**
+       * Company Norm
+       * @description The employer as dedupe compares it; the key to remove it by
+       */
+      company_norm: string;
+      /** Company */
+      company: string;
+      /** Added At */
+      added_at: string;
+      /**
+       * Hidden
+       * @description Jobs from this employer the blacklist hides
+       */
+      hidden: number;
+    };
+    /** Blacklisted */
+    Blacklisted: {
+      /** Company */
+      company: string;
+      /**
+       * Company Norm
+       * @description The blacklist's key, to take the employer off again
+       */
+      company_norm: string;
+      /**
+       * Hidden
+       * @description Stored jobs from this employer that were hidden
+       */
+      hidden: number;
+    };
+    /** DupePair */
+    DupePair: {
+      /** Job A */
+      job_a: number;
+      /** Job B */
+      job_b: number;
+      /**
+       * Verdict
+       * @description same, different or probably_same; null while waiting for the model
+       */
+      verdict: string | null;
+      /** Decided By */
+      decided_by: string | null;
+    };
+    /** Event */
+    Event: {
+      /** At */
+      at: string;
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "web" | "model";
+      /**
+       * Who
+       * @description The source of a request, or the kind of model call
+       */
+      who: string;
+      /**
+       * What
+       * @description HTTP status, 'no reply', or ok / failed / invalid reply
+       */
+      what: string;
+      /**
+       * Detail
+       * @description The URL requested, or '#id' of the job a model call was about
+       */
+      detail: string;
+      /** Seconds */
+      seconds: number | null;
+      /** Error */
+      error: string | null;
+      /** Bad */
+      bad: boolean;
+    };
+    /** FilterState */
+    FilterState: {
+      /** Key */
+      key: string;
+      /** Label */
+      label: string;
+      /**
+       * Look
+       * @enum {string}
+       */
+      look: "buttons" | "dots";
+      /** Options */
+      options: components["schemas"]["OptionState"][];
+    };
+    /** HTTPValidationError */
+    HTTPValidationError: {
+      /** Detail */
+      detail?: components["schemas"]["ValidationError"][];
+    };
+    /** Health */
+    Health: {
+      /**
+       * Seconds Per Job
+       * @description Average over the last 200 extractions
+       */
+      seconds_per_job: number | null;
+      /** Queue */
+      queue: number;
+      /**
+       * Hours
+       * @description Hours of model time the queue takes at that speed
+       */
+      hours: number | null;
+      /**
+       * Model Flags
+       * @description extraction failing, model behind
+       */
+      model_flags: string[];
+      last_run: components["schemas"]["RunTotals"] | null;
+      /**
+       * Boards
+       * @description Company boards per tier
+       */
+      boards: {
+        [key: string]: number;
+      };
+      backup: components["schemas"]["BackupState"];
+      /** Sources */
+      sources: components["schemas"]["SourceHealth"][];
+    };
+    /** JapaneseChange */
+    JapaneseChange: {
+      /**
+       * Japanese
+       * @description true moves the job to the Japanese list, false to the main one
+       */
+      japanese: boolean;
+    };
+    /**
+     * JobCard
+     * @description One job as a tile shows it.
+     */
+    JobCard: {
+      /** Id */
+      id: number;
+      /** Title */
+      title: string;
+      /**
+       * Url
+       * @description The primary sighting's link
+       */
+      url: string;
+      /** Company */
+      company: string;
+      /** Work Mode */
+      work_mode: string | null;
+      /**
+       * Place
+       * @description The office city; else, for a job that is not remote, the posting's location
+       */
+      place: string;
+      /**
+       * Pay Usd
+       * @description Yearly pay in dollars, e.g. '$110k–$140k'; null when not listed
+       */
+      pay_usd: string | null;
+      /**
+       * Pay
+       * @description In the posting's currency and in dollars, e.g. '9,000,000 JPY/year ($60k)'
+       */
+      pay: string;
+      /** Primary Language */
+      primary_language: string | null;
+      /**
+       * Language Level
+       * @description Your level in the primary language; 0 when not in your profile
+       */
+      language_level: number;
+      /**
+       * Years Asked
+       * @description Years of experience the posting asks for
+       */
+      years_asked: number | null;
+      /**
+       * Years Over
+       * @description It asks for more years than you have
+       */
+      years_over: boolean;
+      /** Score */
+      score: number | null;
+      /** Badges */
+      badges: string[];
+      /** Rating */
+      rating: ("green" | "yellow" | "red") | null;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status:
+        | "none"
+        | "apply"
+        | "applied"
+        | "interviewing"
+        | "rejected"
+        | "ghosted"
+        | "not_interested";
+      /** Status At */
+      status_at: string | null;
+      /**
+       * Follow Up On
+       * @description ISO date to follow up an application
+       */
+      follow_up_on: string | null;
+      /**
+       * Stage
+       * @description kept and japanese jobs can move between the main and Japanese lists
+       */
+      stage: string;
+      /** Removal Rule */
+      removal_rule: string | null;
+      /** Removal Quote */
+      removal_quote: string | null;
+      /**
+       * Source
+       * @description Where the primary sighting was seen
+       */
+      source: string;
+      /**
+       * Others
+       * @description Other places the same job was seen
+       */
+      others: components["schemas"]["Link"][];
+      /**
+       * Probably Same
+       * @description Jobs judged probably the same position
+       */
+      probably_same: number[];
+      /** Has Packet */
+      has_packet: boolean;
+      /** Skills */
+      skills: components["schemas"]["SkillChip"][];
+    };
+    /**
+     * JobDetail
+     * @description Everything known about one job, for its page.
+     */
+    JobDetail: {
+      /** Id */
+      id: number;
+      /** Title */
+      title: string;
+      /** Url */
+      url: string | null;
+      /** Company */
+      company: string;
+      /** Location */
+      location: string;
+      /** Badges */
+      badges: string[];
+      /** Stage */
+      stage: string;
+      /** Removal Rule */
+      removal_rule: string | null;
+      /** Removal Quote */
+      removal_quote: string | null;
+      /**
+       * Restored Rules
+       * @description Removal rules this job was restored from; they never remove it again
+       */
+      restored_rules: string[];
+      /** Rating */
+      rating: ("green" | "yellow" | "red") | null;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status:
+        | "none"
+        | "apply"
+        | "applied"
+        | "interviewing"
+        | "rejected"
+        | "ghosted"
+        | "not_interested";
+      /** Status At */
+      status_at: string | null;
+      /** Follow Up On */
+      follow_up_on: string | null;
+      /** First Seen At */
+      first_seen_at: string;
+      /** Listed At */
+      listed_at: string | null;
+      /**
+       * Prescore
+       * @description Queue order for the model
+       */
+      prescore: number;
+      /**
+       * Dedupe Key
+       * @description Normalized company, title and city: equal keys are the same job
+       */
+      dedupe_key: string[];
+      /** Score */
+      score: number | null;
+      /** Score Parts */
+      score_parts: {
+        [key: string]: number;
+      };
+      /** Reason Line */
+      reason_line: string | null;
+      /**
+       * Facts
+       * @description What the model read from the posting, evidence aside
+       */
+      facts: {
+        [key: string]: unknown;
+      };
+      /**
+       * Evidence
+       * @description The model's quote behind each removal-relevant fact
+       */
+      evidence: {
+        [key: string]: string;
+      };
+      /** Sightings */
+      sightings: components["schemas"]["SightingRow"][];
+      /**
+       * Source Fields
+       * @description The primary sighting's own fields from its source
+       */
+      source_fields: {
+        [key: string]: unknown;
+      };
+      /** Model Calls */
+      model_calls: components["schemas"]["ModelCall"][];
+      /** Pairs */
+      pairs: components["schemas"]["DupePair"][];
+      /** Description */
+      description: string;
+    };
+    /** JobList */
+    JobList: {
+      /** Jobs */
+      jobs: components["schemas"]["JobCard"][];
+      /**
+       * Total
+       * @description How many jobs the filters let through; at most MAX_JOBS come back
+       */
+      total: number;
+      /**
+       * Now
+       * @description Pass back as `after` to get only the jobs listed since
+       */
+      now: string;
+      /**
+       * Filters
+       * @description Every filter, with which options are on
+       */
+      filters: components["schemas"]["FilterState"][];
+    };
+    /** Link */
+    Link: {
+      /** Name */
+      name: string;
+      /** Url */
+      url: string;
+    };
+    /** ModelCall */
+    ModelCall: {
+      /** At */
+      at: string;
+      /**
+       * Kind
+       * @description extract, dupe or packet
+       */
+      kind: string;
+      /** Seconds */
+      seconds: number | null;
+      /** Ok */
+      ok: boolean;
+      /** Error */
+      error: string | null;
+    };
+    /** ModelWorker */
+    ModelWorker: {
+      /**
+       * State
+       * @description pausing: paused, but still finishing the task it had; stopped: no worker is running
+       * @enum {string}
+       */
+      state: "running" | "pausing" | "paused" | "stopped";
+      /**
+       * Doing
+       * @description Its Activity note, e.g. 'extracting #42 Backend Engineer'
+       */
+      doing: string | null;
+    };
+    /** Moved */
+    Moved: {
+      /**
+       * Stage
+       * @description japanese or kept; removed if a rule changed since the job was last scored
+       */
+      stage: string;
+    };
+    /** OptionState */
+    OptionState: {
+      /** Key */
+      key: string;
+      /** Label */
+      label: string;
+      /** On */
+      on: boolean;
+    };
+    /** Packet */
+    Packet: {
+      /** Job Id */
+      job_id: number;
+      /**
+       * Text
+       * @description The application packet, as Markdown
+       */
+      text: string;
+    };
+    /** ProfileSkill */
+    ProfileSkill: {
+      /** Name */
+      name: string;
+      /** Level */
+      level: number;
+    };
+    /** Progress */
+    Progress: {
+      /**
+       * Queue
+       * @description Jobs waiting for the model
+       */
+      queue: number;
+      /** Extracted Last Hour */
+      extracted_last_hour: number;
+      /** Requests Last Hour */
+      requests_last_hour: number;
+      /**
+       * Seconds Per Job
+       * @description Average over the last 20 extractions
+       */
+      seconds_per_job: number | null;
+      /**
+       * Time To Clear
+       * @description Model time the queue takes at that speed
+       */
+      time_to_clear: string | null;
+    };
+    /** RatingChange */
+    RatingChange: {
+      /**
+       * Rating
+       * @enum {string}
+       */
+      rating: "green" | "yellow" | "red";
+    };
+    /** RatingSaved */
+    RatingSaved: {
+      /**
+       * Rating
+       * @description null when the same color was picked again, which clears it
+       */
+      rating: ("green" | "yellow" | "red") | null;
+    };
+    /** Restored */
+    Restored: {
+      /**
+       * Stage
+       * @description queued for a code-removed job, else the stage its facts now give
+       */
+      stage: string;
+    };
+    /** RunTotals */
+    RunTotals: {
+      /** Started At */
+      started_at: string;
+      /**
+       * Fetched
+       * @default 0
+       */
+      fetched: number;
+      /**
+       * New Sightings
+       * @default 0
+       */
+      new_sightings: number;
+      /**
+       * New Jobs
+       * @default 0
+       */
+      new_jobs: number;
+      /**
+       * Removed By Code
+       * @default 0
+       */
+      removed_by_code: number;
+    };
+    /** SightingRow */
+    SightingRow: {
+      /** Id */
+      id: number;
+      /** Source */
+      source: string;
+      /** Url */
+      url: string;
+      /** Title */
+      title: string;
+      /** Company */
+      company: string;
+      /** Location */
+      location: string;
+      /** First Seen At */
+      first_seen_at: string;
+      /** Last Seen At */
+      last_seen_at: string;
+      /**
+       * Primary
+       * @description The sighting whose link and text the job shows
+       */
+      primary: boolean;
+    };
+    /** SkillChip */
+    SkillChip: {
+      /**
+       * Name
+       * @description As the posting spells it
+       */
+      name: string;
+      /**
+       * Key
+       * @description The merged name, for the skill's job list
+       */
+      key: string;
+      /**
+       * Level
+       * @description Your level in it; 0 when it is not in your profile
+       */
+      level: number;
+    };
+    /** SkillLevel */
+    SkillLevel: {
+      /**
+       * Name
+       * @description Any spelling; an entry already in the profile is changed in place
+       */
+      name: string;
+      /** Level */
+      level: number;
+    };
+    /** SkillLevelSaved */
+    SkillLevelSaved: {
+      /**
+       * Name
+       * @description The name the skill is stored under in profile.toml
+       */
+      name: string;
+      /** Level */
+      level: number;
+      /**
+       * Rescored
+       * @description How many jobs were rescored with the new level
+       */
+      rescored: number;
+    };
+    /** SkillRow */
+    SkillRow: {
+      /**
+       * Key
+       * @description The merged name every spelling maps to, e.g. 'javascript' for 'JS'
+       */
+      key: string;
+      /**
+       * Name
+       * @description The most common spelling
+       */
+      name: string;
+      /**
+       * Jobs
+       * @description How many of the counted jobs name it
+       */
+      jobs: number;
+      /**
+       * Share
+       * @description Fraction of the counted jobs that name it
+       */
+      share: number;
+      /**
+       * Main
+       * @description How many name it as the primary language
+       */
+      main: number;
+      /**
+       * Level
+       * @description Your level in profile.toml; 0 when it is not there
+       */
+      level: number;
+      /**
+       * Avg Score
+       * @description Average score of its jobs; null when none are scored
+       */
+      avg_score: number | null;
+    };
+    /** SkillsPage */
+    SkillsPage: {
+      /** Skills */
+      skills: components["schemas"]["SkillRow"][];
+      /**
+       * Job Count
+       * @description How many jobs were counted
+       */
+      job_count: number;
+      /**
+       * Unseen
+       * @description Skills in your profile that none of the counted jobs name
+       */
+      unseen: components["schemas"]["ProfileSkill"][];
+      /**
+       * Levels
+       * @description The levels a skill can have; 0 takes it out of the profile
+       */
+      levels: number[];
+    };
+    /** SourceHealth */
+    SourceHealth: {
+      /** Id */
+      id: string;
+      /** Name */
+      name: string;
+      /** Enabled */
+      enabled: boolean;
+      /** Last Run At */
+      last_run_at: string | null;
+      /** Last Status */
+      last_status: string | null;
+      /**
+       * Requests
+       * @description From the source's latest run, nightly or by hand
+       */
+      requests: number;
+      /** Parsed */
+      parsed: number;
+      /** New Jobs */
+      new_jobs: number;
+      /** Errors */
+      errors: number;
+      /**
+       * Average
+       * @description New jobs per night over the last 7 nightly runs; null before any
+       */
+      average: number | null;
+      /** Backoff Until */
+      backoff_until: string | null;
+      /**
+       * Min Delay S
+       * @description This source's own gap between requests, when it has one
+       */
+      min_delay_s: number | null;
+      /** Fail Streak */
+      fail_streak: number;
+      /**
+       * Flags
+       * @description disabled, blocked or parser broken
+       */
+      flags: string[];
+    };
+    /** StatusChange */
+    StatusChange: {
+      /**
+       * Status
+       * @enum {string}
+       */
+      status:
+        | "none"
+        | "apply"
+        | "applied"
+        | "interviewing"
+        | "rejected"
+        | "ghosted"
+        | "not_interested";
+      /**
+       * Status At
+       * @description When the status was set; now when left out
+       */
+      status_at?: string | null;
+      /**
+       * Follow Up On
+       * @description Taken as given when status_at is; else set by applied
+       */
+      follow_up_on?: string | null;
+    };
+    /** StatusSaved */
+    StatusSaved: {
+      /**
+       * Status
+       * @enum {string}
+       */
+      status:
+        | "none"
+        | "apply"
+        | "applied"
+        | "interviewing"
+        | "rejected"
+        | "ghosted"
+        | "not_interested";
+      /** Status At */
+      status_at: string | null;
+      /** Follow Up On */
+      follow_up_on: string | null;
+    };
+    /** TablePage */
+    TablePage: {
+      /** Table */
+      table: string;
+      /** Columns */
+      columns: string[];
+      /**
+       * Rows
+       * @description Cells as text, newest row first; long cells are cut short
+       */
+      rows: string[][];
+      /**
+       * Total
+       * @description Rows matching the search
+       */
+      total: number;
+      /** Page */
+      page: number;
+      /** Pages */
+      pages: number;
+      /**
+       * Tables
+       * @description Every table the page can show, with its row count
+       */
+      tables: {
+        [key: string]: number;
+      };
+    };
+    /** Unblacklist */
+    Unblacklist: {
+      /** Company Norm */
+      company_norm: string;
+    };
+    /** Unblacklisted */
+    Unblacklisted: {
+      /**
+       * Restored
+       * @description Jobs that came back
+       */
+      restored: number;
+    };
+    /** ValidationError */
+    ValidationError: {
+      /** Location */
+      loc: (string | number)[];
+      /** Message */
+      msg: string;
+      /** Error Type */
+      type: string;
+      /** Input */
+      input?: unknown;
+      /** Context */
+      ctx?: Record<string, never>;
+    };
+    /** Worker */
+    Worker: {
+      /**
+       * Worker
+       * @description e.g. run:nightly, fetch:tokyodev, model
+       */
+      worker: string;
+      /** Doing */
+      doing: string;
+      /**
+       * Age
+       * @description How long since it last reported, e.g. '2m 05s'
+       */
+      age: string;
+      /**
+       * Stale
+       * @description No report in a long time: its process has probably stopped
+       */
+      stale: boolean;
+    };
+  };
+  responses: never;
+  parameters: never;
+  requestBodies: never;
+  headers: never;
+  pathItems: never;
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    jobs_jobs_get: {
-        parameters: {
-            query?: {
-                rating?: string[] | null;
-                japanese?: string[] | null;
-                status?: string[] | null;
-                removed?: string[] | null;
-                source?: string[] | null;
-                /** @description Only the jobs asking for this skill, under any spelling */
-                skill?: string | null;
-                /** @description An earlier reply's `now`: only the jobs listed since */
-                after?: string | null;
-                /** @description Best first, or the most recently changed first */
-                sort?: "score" | "changed";
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["JobList"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
+  jobs_jobs_get: {
+    parameters: {
+      query?: {
+        rating?: string[] | null;
+        japanese?: string[] | null;
+        status?: string[] | null;
+        removed?: string[] | null;
+        source?: string[] | null;
+        /** @description Only the jobs asking for this skill, under any spelling */
+        skill?: string | null;
+        /** @description An earlier reply's `now`: only the jobs listed since */
+        after?: string | null;
+        /** @description Best first, or the most recently changed first */
+        sort?: "score" | "changed";
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    job_jobs__job_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                job_id: number;
-            };
-            cookie?: never;
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["JobDetail"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
+        content: {
+          "application/json": components["schemas"]["JobList"];
         };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
     };
-    data_data__table__get: {
-        parameters: {
-            query?: {
-                q?: string;
-                page?: number;
-            };
-            header?: never;
-            path: {
-                table: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TablePage"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
+  };
+  job_jobs__job_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        job_id: number;
+      };
+      cookie?: never;
     };
-    packet_packets__job_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                job_id: number;
-            };
-            cookie?: never;
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Packet"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
+        content: {
+          "application/json": components["schemas"]["JobDetail"];
         };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
     };
-    activity_activity_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Activity"];
-                };
-            };
-        };
+  };
+  data_data__table__get: {
+    parameters: {
+      query?: {
+        q?: string;
+        page?: number;
+      };
+      header?: never;
+      path: {
+        table: string;
+      };
+      cookie?: never;
     };
-    health_health_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Health"];
-                };
-            };
+        content: {
+          "application/json": components["schemas"]["TablePage"];
         };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
     };
-    model_model_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ModelWorker"];
-                };
-            };
-        };
+  };
+  packet_packets__job_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        job_id: number;
+      };
+      cookie?: never;
     };
-    pause_model_model_pause_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ModelWorker"];
-                };
-            };
+        content: {
+          "application/json": components["schemas"]["Packet"];
         };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
     };
-    stop_model_model_stop_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ModelWorker"];
-                };
-            };
-        };
+  };
+  activity_activity_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    play_model_model_play_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ModelWorker"];
-                };
-            };
+        content: {
+          "application/json": components["schemas"]["Activity"];
         };
+      };
     };
-    enable_source_sources__source_id__enable_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                source_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
+  };
+  health_health_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    backup_now_backup_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BackupState"];
-                };
-            };
+        content: {
+          "application/json": components["schemas"]["Health"];
         };
+      };
     };
-    set_status_jobs__job_id__status_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                job_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["StatusChange"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["StatusSaved"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
+  };
+  model_model_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    set_rating_jobs__job_id__rating_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                job_id: number;
-            };
-            cookie?: never;
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RatingChange"];
-            };
+        content: {
+          "application/json": components["schemas"]["ModelWorker"];
         };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RatingSaved"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
+      };
     };
-    set_japanese_jobs__job_id__japanese_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                job_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["JapaneseChange"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Moved"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
+  };
+  pause_model_model_pause_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    restore_jobs__job_id__restore_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                job_id: number;
-            };
-            cookie?: never;
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Restored"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
+        content: {
+          "application/json": components["schemas"]["ModelWorker"];
         };
+      };
     };
-    blacklisted_blacklist_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BlacklistEntry"][];
-                };
-            };
-        };
+  };
+  stop_model_model_stop_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    blacklist_employer_jobs__job_id__blacklist_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                job_id: number;
-            };
-            cookie?: never;
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Blacklisted"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
+        content: {
+          "application/json": components["schemas"]["ModelWorker"];
         };
+      };
     };
-    unblacklist_blacklist_remove_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Unblacklist"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Unblacklisted"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
+  };
+  play_model_model_play_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    skills_skills_get: {
-        parameters: {
-            query?: {
-                scope?: "kept" | "all";
-                japanese?: boolean;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SkillsPage"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
+        content: {
+          "application/json": components["schemas"]["ModelWorker"];
         };
+      };
     };
-    set_skill_level_skills_level_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SkillLevel"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SkillLevelSaved"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
+  };
+  enable_source_sources__source_id__enable_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        source_id: string;
+      };
+      cookie?: never;
     };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  backup_now_backup_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BackupState"];
+        };
+      };
+    };
+  };
+  set_status_jobs__job_id__status_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        job_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["StatusChange"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StatusSaved"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  set_rating_jobs__job_id__rating_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        job_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RatingChange"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RatingSaved"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  set_japanese_jobs__job_id__japanese_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        job_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["JapaneseChange"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Moved"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  restore_jobs__job_id__restore_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        job_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Restored"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  blacklisted_blacklist_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BlacklistEntry"][];
+        };
+      };
+    };
+  };
+  blacklist_employer_jobs__job_id__blacklist_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        job_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Blacklisted"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  unblacklist_blacklist_remove_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Unblacklist"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Unblacklisted"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  skills_skills_get: {
+    parameters: {
+      query?: {
+        scope?: "kept" | "all";
+        japanese?: boolean;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SkillsPage"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  set_skill_level_skills_level_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SkillLevel"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SkillLevelSaved"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
 }

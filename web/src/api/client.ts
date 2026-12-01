@@ -13,7 +13,9 @@ export type ModelWorker = Schemas["ModelWorker"];
 export type Activity = Schemas["Activity"];
 export type TablePage = Schemas["TablePage"];
 export type JobList = Schemas["JobList"];
-export type JobsQuery = NonNullable<paths["/jobs"]["get"]["parameters"]["query"]>;
+export type JobsQuery = NonNullable<
+  paths["/jobs"]["get"]["parameters"]["query"]
+>;
 export type SkillsPage = Schemas["SkillsPage"];
 export type SkillRow = Schemas["SkillRow"];
 export type BlacklistEntry = Schemas["BlacklistEntry"];

@@ -23,7 +23,12 @@ def list_postings(ctx: Context, cursor: dict | None) -> Listing:
     total: int | None = (cursor or {}).get("total")
     summaries: list[Summary] = []
     while True:
-        body = {"appliedFacets": {}, "limit": PAGE_SIZE, "offset": offset, "searchText": ""}
+        body = {
+            "appliedFacets": {},
+            "limit": PAGE_SIZE,
+            "offset": offset,
+            "searchText": "",
+        }
         page = ctx.fetcher.post_json(ctx.source_id, f"{_base(ctx)}/jobs", body)
         if page.status in (404, 410):
             raise BoardGone(ctx.board["slug"])
@@ -36,11 +41,17 @@ def list_postings(ctx: Context, cursor: dict | None) -> Listing:
         if not postings or offset >= total:
             return Listing(summaries, {s.external_id for s in summaries})
         if ctx.out_of_time():
-            return Listing(summaries, {s.external_id for s in summaries}, cursor={"offset": offset, "total": total})
+            return Listing(
+                summaries,
+                {s.external_id for s in summaries},
+                cursor={"offset": offset, "total": total},
+            )
 
 
 def fetch_detail(ctx: Context, summary: Summary) -> Summary:
-    page = ctx.fetcher.get(ctx.source_id, f"{_base(ctx)}{summary.external_id}", kind="api")
+    page = ctx.fetcher.get(
+        ctx.source_id, f"{_base(ctx)}{summary.external_id}", kind="api"
+    )
     if page.status in (404, 410):
         raise PostingGone(summary.url)
     data = page.json()

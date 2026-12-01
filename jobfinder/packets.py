@@ -59,11 +59,17 @@ def choose_resume(facts: dict, cfg: Config) -> Path:
 
 def gap_list(facts: dict, cfg: Config) -> list[str]:
     profile = cfg.profile
-    gaps = [f"{item}: not in profile" for item in facts.get("stack") or [] if not skill_level(item, profile)]
+    gaps = [
+        f"{item}: not in profile"
+        for item in facts.get("stack") or []
+        if not skill_level(item, profile)
+    ]
     years = facts.get("years_required")
     if years is not None and years > profile.years_experience:
-        gaps.append(f"experience: {years:g} years asked, {profile.years_experience:g} held "
-                    f"({years - profile.years_experience:g} short)")
+        gaps.append(
+            f"experience: {years:g} years asked, {profile.years_experience:g} held "
+            f"({years - profile.years_experience:g} short)"
+        )
     return gaps
 
 
@@ -76,14 +82,18 @@ def _rules_text(cfg: Config) -> str:
 
 def _profile_text(cfg: Config) -> str:
     profile = cfg.profile
-    skills = ", ".join(f"{name} (level {level} of 3)" for name, level in profile.skills.items())
+    skills = ", ".join(
+        f"{name} (level {level} of 3)" for name, level in profile.skills.items()
+    )
     return f"Profile: {profile.years_experience:g} years of professional experience. Skills: {skills or 'not set'}."
 
 
 def _letter_problems(letter: str, cfg: Config) -> list[str]:
     problems = []
     if len(letter.split()) > LETTER_MAX_WORDS:
-        problems.append(f"it has {len(letter.split())} words; the limit is {LETTER_MAX_WORDS}")
+        problems.append(
+            f"it has {len(letter.split())} words; the limit is {LETTER_MAX_WORDS}"
+        )
     if japanese_share(letter) > 0:
         problems.append("it contains Japanese; write English only")
     for name in cfg.profile.forbidden_names:
@@ -113,36 +123,52 @@ def make_packet(conn: sqlite3.Connection, llm: LLM, cfg: Config, job_id: int) ->
     posting = posting_for_prompt(conn, job_id, cap=int(cfg.llm["input_cap_chars"]))
     context = f"{_rules_text(cfg)}\n\n{_profile_text(cfg)}\n\n=== Resume ===\n{resume}\n\n=== Posting ===\n{posting}"
 
-    messages = [{
-        "role": "user",
-        "content": f"{context}\n\nWrite a cover letter for this job, {LETTER_MAX_WORDS} words or fewer. "
-                   "Plain text, no placeholders.",
-    }]
+    messages = [
+        {
+            "role": "user",
+            "content": f"{context}\n\nWrite a cover letter for this job, {LETTER_MAX_WORDS} words or fewer. "
+            "Plain text, no placeholders.",
+        }
+    ]
     letter = llm.chat_text("packet", job_id, messages)
     problems = _letter_problems(letter, cfg)
     if problems:
-        messages += [{"role": "assistant", "content": letter},
-                     {"role": "user", "content": f"Rewrite it: {'; '.join(problems)}."}]
+        messages += [
+            {"role": "assistant", "content": letter},
+            {"role": "user", "content": f"Rewrite it: {'; '.join(problems)}."},
+        ]
         letter = llm.chat_text("packet", job_id, messages)
 
-    screening = llm.chat_json("packet", job_id, [{
-        "role": "user",
-        "content": f"{context}\n\nList every screening question printed in the posting itself and answer each "
-                   'from the resume and profile. If the posting prints none, return {"questions": []}. '
-                   'Reply as JSON: {"questions": [{"question": ..., "answer": ...}]}.',
-    }], ScreeningAnswers)
+    screening = llm.chat_json(
+        "packet",
+        job_id,
+        [
+            {
+                "role": "user",
+                "content": f"{context}\n\nList every screening question printed in the posting itself and answer each "
+                'from the resume and profile. If the posting prints none, return {"questions": []}. '
+                'Reply as JSON: {"questions": [{"question": ..., "answer": ...}]}.',
+            }
+        ],
+        ScreeningAnswers,
+    )
 
     packet = Packet(
         resume_file=resume_path.name,
         letter=_scrub(letter, cfg),
-        answers=[Answer(question=a.question, answer=_scrub(a.answer, cfg)) for a in screening.questions],
+        answers=[
+            Answer(question=a.question, answer=_scrub(a.answer, cfg))
+            for a in screening.questions
+        ],
         gaps=gap_list(facts, cfg),
     )
     _save(conn, cfg, job_id, job, packet)
     return packet
 
 
-def _save(conn: sqlite3.Connection, cfg: Config, job_id: int, job: sqlite3.Row, packet: Packet) -> None:
+def _save(
+    conn: sqlite3.Connection, cfg: Config, job_id: int, job: sqlite3.Row, packet: Packet
+) -> None:
     lines = [
         f"# {job['title']} — {job['company_raw']}",
         "",
@@ -156,14 +182,25 @@ def _save(conn: sqlite3.Connection, cfg: Config, job_id: int, job: sqlite3.Row, 
         "## Screening answers",
         "",
     ]
-    lines += [f"**{a.question}**\n\n{a.answer}\n" for a in packet.answers] or ["None printed in the posting.", ""]
+    lines += [f"**{a.question}**\n\n{a.answer}\n" for a in packet.answers] or [
+        "None printed in the posting.",
+        "",
+    ]
     lines += ["## Gaps", ""] + ([f"- {gap}" for gap in packet.gaps] or ["- none"])
     cfg.packets_dir.mkdir(parents=True, exist_ok=True)
-    (cfg.packets_dir / f"{job_id}.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    (cfg.packets_dir / f"{job_id}.md").write_text(
+        "\n".join(lines) + "\n", encoding="utf-8"
+    )
     conn.execute(
         "INSERT INTO packets (job_id, resume_file, letter, answers, gaps, made_at) VALUES (?, ?, ?, ?, ?, ?) "
         "ON CONFLICT (job_id) DO UPDATE SET resume_file = excluded.resume_file, letter = excluded.letter, "
         "answers = excluded.answers, gaps = excluded.gaps, made_at = excluded.made_at",
-        (job_id, packet.resume_file, packet.letter, db.dumps([a.model_dump() for a in packet.answers]),
-         db.dumps(packet.gaps), db.utc_now()),
+        (
+            job_id,
+            packet.resume_file,
+            packet.letter,
+            db.dumps([a.model_dump() for a in packet.answers]),
+            db.dumps(packet.gaps),
+            db.utc_now(),
+        ),
     )

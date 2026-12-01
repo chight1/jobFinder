@@ -87,15 +87,15 @@ Settings, the schedule and the scoring weights are in `config.toml`.
 
 ## Running
 
-| Command | What it does |
-| --- | --- |
-| `jobfinder serve` | the web app at http://localhost:8765 |
-| `jobfinder nightly` | fetch every due source until 05:00, then score and back up |
-| `jobfinder process` | the model worker: works the queue, then checks for more every minute |
-| `jobfinder discover` | find new company boards in Common Crawl, the Wayback Machine and company lists |
-| `jobfinder collect` | run the collectors now |
-| `jobfinder rescore` | re-apply the rules and the formula, with no model calls |
-| `jobfinder packet JOB_ID` | draft one application packet now |
+| Command                   | What it does                                                                   |
+| ------------------------- | ------------------------------------------------------------------------------ |
+| `jobfinder serve`         | the web app at http://localhost:8765                                           |
+| `jobfinder nightly`       | fetch every due source until 05:00, then score and back up                     |
+| `jobfinder process`       | the model worker: works the queue, then checks for more every minute           |
+| `jobfinder discover`      | find new company boards in Common Crawl, the Wayback Machine and company lists |
+| `jobfinder collect`       | run the collectors now                                                         |
+| `jobfinder rescore`       | re-apply the rules and the formula, with no model calls                        |
+| `jobfinder packet JOB_ID` | draft one application packet now                                               |
 
 `jobfinder --help` lists the rest.
 

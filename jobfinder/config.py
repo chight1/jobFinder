@@ -67,10 +67,16 @@ def load(root: Path, profile_path: Path | None = None) -> Config:
     profile = Profile(
         years_experience=float(prof["years_experience"]),
         pay_floor_usd=float(prof["pay_floor_usd"]),
-        commutable_cities=frozenset(c.strip().lower() for c in prof.get("commutable_cities", [])),
+        commutable_cities=frozenset(
+            c.strip().lower() for c in prof.get("commutable_cities", [])
+        ),
         skills=_skills(prof),
-        forbidden_names=tuple(n for n in packets_prof.get("forbidden_names", []) if n.strip()),
-        stand_in=packets_prof.get("stand_in", "a large-scale federal modernization program"),
+        forbidden_names=tuple(
+            n for n in packets_prof.get("forbidden_names", []) if n.strip()
+        ),
+        stand_in=packets_prof.get(
+            "stand_in", "a large-scale federal modernization program"
+        ),
     )
     return Config(
         root=root,
@@ -94,7 +100,10 @@ def load(root: Path, profile_path: Path | None = None) -> Config:
 
 
 def _skills(prof: dict[str, Any]) -> dict[str, int]:
-    return {name.strip().lower(): int(level) for name, level in prof.get("skills", {}).items()}
+    return {
+        name.strip().lower(): int(level)
+        for name, level in prof.get("skills", {}).items()
+    }
 
 
 def reload_skills(cfg: Config) -> None:

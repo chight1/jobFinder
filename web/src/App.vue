@@ -21,7 +21,9 @@ watch(
   () => route.path,
   async () => {
     await nextTick();
-    const target = document.querySelector<HTMLElement>("main h1") ?? document.querySelector<HTMLElement>("main");
+    const target =
+      document.querySelector<HTMLElement>("main h1") ??
+      document.querySelector<HTMLElement>("main");
     target?.setAttribute("tabindex", "-1");
     target?.focus({ preventScroll: true });
   },

@@ -16,7 +16,11 @@ def list_postings(ctx: Context, cursor: dict | None) -> Listing:
     if page.status in (404, 410):
         raise BoardGone(slug)
     company = ctx.config.get("name") or slug
-    summaries = [_summary(job, company) for job in page.json().get("jobs", []) if job.get("isListed", True)]
+    summaries = [
+        _summary(job, company)
+        for job in page.json().get("jobs", [])
+        if job.get("isListed", True)
+    ]
     return Listing(summaries, {s.external_id for s in summaries})
 
 

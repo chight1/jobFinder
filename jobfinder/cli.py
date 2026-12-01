@@ -22,41 +22,91 @@ GEONAMES_FILES = ("countryInfo.txt", "admin1CodesASCII.txt", "cities15000.zip")
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="jobfinder", description="Nightly job collection and ranking.")
-    parser.add_argument("--root", type=Path, default=Path.cwd(), help="folder holding config.toml (default: here)")
+    parser = argparse.ArgumentParser(
+        prog="jobfinder", description="Nightly job collection and ranking."
+    )
+    parser.add_argument(
+        "--root",
+        type=Path,
+        default=Path.cwd(),
+        help="folder holding config.toml (default: here)",
+    )
     commands = parser.add_subparsers(dest="command", required=True)
 
-    commands.add_parser("init", help="create folders and the database, load sources.csv, download GeoNames")
-    commands.add_parser("nightly", help="the nightly fetch: every due source, then scoring and the backup")
+    commands.add_parser(
+        "init",
+        help="create folders and the database, load sources.csv, download GeoNames",
+    )
+    commands.add_parser(
+        "nightly",
+        help="the nightly fetch: every due source, then scoring and the backup",
+    )
 
     collect = commands.add_parser("collect", help="run the collectors now")
     collect.add_argument("--source", help="one source id from sources.csv")
-    collect.add_argument("--dry-run", action="store_true", help="print parsed postings, write nothing")
-    collect.add_argument("--minutes", type=float, default=240, help="stop starting new pages after this long")
+    collect.add_argument(
+        "--dry-run", action="store_true", help="print parsed postings, write nothing"
+    )
+    collect.add_argument(
+        "--minutes",
+        type=float,
+        default=240,
+        help="stop starting new pages after this long",
+    )
 
     discover = commands.add_parser(
-        "discover", help="find company boards in Common Crawl, the Wayback Machine and the company lists")
-    discover.add_argument("--force", action="store_true", help="re-read both URL indexes from the start")
-    discover.add_argument("--ats", help="one hiring system only (lever, greenhouse, ...); skips the company lists")
+        "discover",
+        help="find company boards in Common Crawl, the Wayback Machine and the company lists",
+    )
+    discover.add_argument(
+        "--force", action="store_true", help="re-read both URL indexes from the start"
+    )
+    discover.add_argument(
+        "--ats",
+        help="one hiring system only (lever, greenhouse, ...); skips the company lists",
+    )
 
-    process = commands.add_parser("process", help="the model worker: works the queue and waits for more")
-    process.add_argument("--minutes", type=float, help="stop after this long (default: never)")
+    process = commands.add_parser(
+        "process", help="the model worker: works the queue and waits for more"
+    )
+    process.add_argument(
+        "--minutes", type=float, help="stop after this long (default: never)"
+    )
 
-    commands.add_parser("rescore", help="re-apply the fact rules and the formula; no model calls")
+    commands.add_parser(
+        "rescore", help="re-apply the fact rules and the formula; no model calls"
+    )
 
-    reextract = commands.add_parser("reextract", help="queue jobs first seen since a date for extraction again")
+    reextract = commands.add_parser(
+        "reextract", help="queue jobs first seen since a date for extraction again"
+    )
     reextract.add_argument("--since", required=True, help="YYYY-MM-DD")
 
     packet = commands.add_parser("packet", help="draft one application packet now")
     packet.add_argument("job_id", type=int)
 
-    commands.add_parser("backup", help="dump the database and packets to the backup repo, commit and push")
-    restore = commands.add_parser("restore", help="rebuild the database from the backup repo")
-    restore.add_argument("--force", action="store_true", help="replace an existing database (kept as .bak)")
+    commands.add_parser(
+        "backup",
+        help="dump the database and packets to the backup repo, commit and push",
+    )
+    restore = commands.add_parser(
+        "restore", help="rebuild the database from the backup repo"
+    )
+    restore.add_argument(
+        "--force",
+        action="store_true",
+        help="replace an existing database (kept as .bak)",
+    )
 
-    evalextract = commands.add_parser("evalextract", help="score the model's extraction against the labeled test set")
-    evalextract.add_argument("--export", type=int, metavar="N",
-                             help="instead: write N postings from the database to the test set for labeling")
+    evalextract = commands.add_parser(
+        "evalextract", help="score the model's extraction against the labeled test set"
+    )
+    evalextract.add_argument(
+        "--export",
+        type=int,
+        metavar="N",
+        help="instead: write N postings from the database to the test set for labeling",
+    )
 
     serve = commands.add_parser("serve", help="the list page on localhost")
     serve.add_argument("--port", type=int)
@@ -68,9 +118,17 @@ def main(argv: list[str] | None = None) -> int:
     cfg = config_module.load(args.root)
     _setup_logging(cfg)
     handler = {
-        "init": cmd_init, "nightly": cmd_nightly, "collect": cmd_collect, "discover": cmd_discover,
-        "process": cmd_process, "rescore": cmd_rescore, "reextract": cmd_reextract,
-        "packet": cmd_packet, "evalextract": cmd_evalextract, "backup": cmd_backup, "restore": cmd_restore,
+        "init": cmd_init,
+        "nightly": cmd_nightly,
+        "collect": cmd_collect,
+        "discover": cmd_discover,
+        "process": cmd_process,
+        "rescore": cmd_rescore,
+        "reextract": cmd_reextract,
+        "packet": cmd_packet,
+        "evalextract": cmd_evalextract,
+        "backup": cmd_backup,
+        "restore": cmd_restore,
         "serve": cmd_serve,
     }[args.command]
     return handler(cfg, args) or 0
@@ -81,7 +139,10 @@ def _setup_logging(cfg: Config) -> None:
     logging.basicConfig(
         level=logging.INFO,
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
-        handlers=[logging.StreamHandler(sys.stderr), logging.FileHandler(cfg.data_dir / "jobfinder.log", encoding="utf-8")],
+        handlers=[
+            logging.StreamHandler(sys.stderr),
+            logging.FileHandler(cfg.data_dir / "jobfinder.log", encoding="utf-8"),
+        ],
     )
     logging.getLogger("httpx").setLevel(logging.WARNING)
 
@@ -106,7 +167,13 @@ def _gazetteer(cfg: Config):
 def cmd_init(cfg: Config, args: argparse.Namespace) -> int:
     from jobfinder.fetch import Fetcher
 
-    for folder in (cfg.data_dir, cfg.raw_dir, cfg.geonames_dir, cfg.packets_dir, cfg.resumes_dir):
+    for folder in (
+        cfg.data_dir,
+        cfg.raw_dir,
+        cfg.geonames_dir,
+        cfg.packets_dir,
+        cfg.resumes_dir,
+    ):
         folder.mkdir(parents=True, exist_ok=True)
     conn = _connect(cfg)
     db.sync_sources(conn, cfg.sources_csv)
@@ -116,7 +183,9 @@ def cmd_init(cfg: Config, args: argparse.Namespace) -> int:
     try:
         for name in GEONAMES_FILES:
             target = cfg.geonames_dir / name
-            if target.exists() or (name.endswith(".zip") and target.with_suffix(".txt").exists()):
+            if target.exists() or (
+                name.endswith(".zip") and target.with_suffix(".txt").exists()
+            ):
                 continue
             print(f"downloading {name}")
             fetcher.download("geonames", GEONAMES + name, target)
@@ -148,7 +217,9 @@ def cmd_collect(cfg: Config, args: argparse.Namespace) -> int:
 
     conn = _connect(cfg)
     if not args.dry_run:
-        db.set_activity(conn, "run:collect", f"collecting {args.source or 'every due source'}")
+        db.set_activity(
+            conn, "run:collect", f"collecting {args.source or 'every due source'}"
+        )
     try:
         tallies = collect(
             cfg,
@@ -179,11 +250,18 @@ def cmd_process(cfg: Config, args: argparse.Namespace) -> int:
     from jobfinder.nightly import process
 
     if args.minutes:
-        stop_at, doing = time.time() + args.minutes * 60, f"model worker, {args.minutes:g} minutes"
+        stop_at, doing = (
+            time.time() + args.minutes * 60,
+            f"model worker, {args.minutes:g} minutes",
+        )
     else:
         stop_at, doing = float("inf"), "model worker, always on"
     _connect(cfg).close()
-    print(process(cfg, _gazetteer(cfg), stop_at=stop_at, idle_s=QUEUE_CHECK_S, doing=doing))
+    print(
+        process(
+            cfg, _gazetteer(cfg), stop_at=stop_at, idle_s=QUEUE_CHECK_S, doing=doing
+        )
+    )
     return 0
 
 
@@ -232,7 +310,9 @@ def cmd_evalextract(cfg: Config, args: argparse.Namespace) -> int:
     try:
         if args.export:
             written = evalset.export(conn, evalset.set_dir(cfg), args.export)
-            print(f"wrote {written} postings to {evalset.set_dir(cfg)}; fill in each file's facts")
+            print(
+                f"wrote {written} postings to {evalset.set_dir(cfg)}; fill in each file's facts"
+            )
             return 0
         llm = LLM(cfg, conn)
         try:
@@ -272,5 +352,7 @@ def cmd_serve(cfg: Config, args: argparse.Namespace) -> int:
     from jobfinder.web.app import create_app
 
     _connect(cfg).close()
-    uvicorn.run(create_app(cfg), host="127.0.0.1", port=args.port or int(cfg.list["port"]))
+    uvicorn.run(
+        create_app(cfg), host="127.0.0.1", port=args.port or int(cfg.list["port"])
+    )
     return 0

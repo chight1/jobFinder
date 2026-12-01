@@ -19,9 +19,16 @@ const problem = ref("");
 async function load() {
   try {
     const { data, response } = await api.GET("/data/{table}", {
-      params: { path: { table: table.value }, query: { q: q.value, page: page.value } },
+      params: {
+        path: { table: table.value },
+        query: { q: q.value, page: page.value },
+      },
     });
-    problem.value = data ? "" : response.status === 404 ? `There is no table named ${table.value}.` : "The server could not load it.";
+    problem.value = data
+      ? ""
+      : response.status === 404
+        ? `There is no table named ${table.value}.`
+        : "The server could not load it.";
     if (data) result.value = data;
   } catch {
     problem.value = "The server did not answer. Is jobfinder serve running?";
@@ -31,24 +38,46 @@ watch([table, q, page], load, { immediate: true });
 
 const search = ref(q.value);
 watch(q, (value) => (search.value = value));
-const submit = () => router.push({ query: { table: table.value, q: search.value || undefined } });
-const pageQuery = (n: number) => ({ table: table.value, q: q.value || undefined, page: String(n) });
+const submit = () =>
+  router.push({ query: { table: table.value, q: search.value || undefined } });
+const pageQuery = (n: number) => ({
+  table: table.value,
+  q: q.value || undefined,
+  page: String(n),
+});
 
 // Columns holding a job id link to that job's page.
-const isJob = (column: string) => (table.value === "jobs" && column === "id") || ["job_id", "job_a", "job_b"].includes(column);
+const isJob = (column: string) =>
+  (table.value === "jobs" && column === "id") ||
+  ["job_id", "job_a", "job_b"].includes(column);
 </script>
 
 <template>
   <header class="view-head">
-    <h1>Data <span v-if="result" class="count">{{ result.table }}: {{ result.total }}</span></h1>
+    <h1>
+      Data
+      <span v-if="result" class="count"
+        >{{ result.table }}: {{ result.total }}</span
+      >
+    </h1>
     <form class="search" @submit.prevent="submit">
-      <input v-model="search" type="search" placeholder="Search every column" aria-label="Search">
+      <input
+        v-model="search"
+        type="search"
+        placeholder="Search every column"
+        aria-label="Search"
+      />
       <button>Search</button>
     </form>
   </header>
 
   <nav v-if="result" class="tables" aria-label="Tables">
-    <QueryLink v-for="(n, name) in result.tables" :key="name" :query="{ table: name }" :current="name === table">
+    <QueryLink
+      v-for="(n, name) in result.tables"
+      :key="name"
+      :query="{ table: name }"
+      :current="name === table"
+    >
       {{ name }} <span class="tab-count">{{ n }}</span>
     </QueryLink>
   </nav>
@@ -63,12 +92,20 @@ const isJob = (column: string) => (table.value === "jobs" && column === "id") ||
       <div class="table-wrap">
         <table class="data">
           <thead>
-            <tr><th v-for="column in result.columns" :key="column">{{ column }}</th></tr>
+            <tr>
+              <th v-for="column in result.columns" :key="column">
+                {{ column }}
+              </th>
+            </tr>
           </thead>
           <tbody>
             <tr v-for="(row, i) in result.rows" :key="i">
               <td v-for="(value, c) in row" :key="c">
-                <RouterLink v-if="value && isJob(result.columns[c] ?? '')" :to="`/jobs/${value}`">{{ value }}</RouterLink>
+                <RouterLink
+                  v-if="value && isJob(result.columns[c] ?? '')"
+                  :to="`/jobs/${value}`"
+                  >{{ value }}</RouterLink
+                >
                 <template v-else>{{ value }}</template>
               </td>
             </tr>
@@ -76,9 +113,15 @@ const isJob = (column: string) => (table.value === "jobs" && column === "id") ||
         </table>
       </div>
       <p v-if="result.pages > 1" class="pager">
-        <RouterLink v-if="page > 1" :to="{ query: pageQuery(page - 1) }">← Newer</RouterLink>
+        <RouterLink v-if="page > 1" :to="{ query: pageQuery(page - 1) }"
+          >← Newer</RouterLink
+        >
         Page {{ page }} of {{ result.pages }}
-        <RouterLink v-if="page < result.pages" :to="{ query: pageQuery(page + 1) }">Older →</RouterLink>
+        <RouterLink
+          v-if="page < result.pages"
+          :to="{ query: pageQuery(page + 1) }"
+          >Older →</RouterLink
+        >
       </p>
     </template>
   </template>

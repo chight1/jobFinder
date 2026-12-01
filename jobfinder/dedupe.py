@@ -23,7 +23,9 @@ from jobfinder.text import nfkc, words
 
 # --- level 1: same link ---------------------------------------------------------
 
-_TRACKING_PARAMS = frozenset({"ref", "source", "gh_src", "lever-source", "lever-origin"})
+_TRACKING_PARAMS = frozenset(
+    {"ref", "source", "gh_src", "lever-source", "lever-origin"}
+)
 
 
 def canonical_url(url: str) -> str:
@@ -52,7 +54,9 @@ def company_norm(raw: str, aliases: dict[str, str] | None = None) -> str:
     text = nfkc(raw or "").lower()  # NFKC also turns ㈱ into (株)
     for suffix in _JAPANESE_LEGAL:
         text = text.replace(suffix, " ")
-    text = _PUNCTUATION.sub(" ", text.replace(".", ""))  # "K.K." -> "kk", "Co.,Ltd." -> "co ltd"
+    text = _PUNCTUATION.sub(
+        " ", text.replace(".", "")
+    )  # "K.K." -> "kk", "Co.,Ltd." -> "co ltd"
     norm = " ".join(t for t in text.split() if t not in LEGAL_SUFFIXES)
     return (aliases or {}).get(norm, norm)
 
@@ -102,7 +106,9 @@ def jaccard(a: set[str], b: set[str]) -> float:
     return len(a & b) / len(a | b)
 
 
-def fuzzy_verdict(title_a: str, text_a: str, title_b: str, text_b: str) -> tuple[FuzzyVerdict, float, float]:
+def fuzzy_verdict(
+    title_a: str, text_a: str, title_b: str, text_b: str
+) -> tuple[FuzzyVerdict, float, float]:
     title_sim = jaccard(set(words(title_a)), set(words(title_b)))
     desc_sim = jaccard(shingles(text_a), shingles(text_b))
     if title_sim >= MERGE_TITLE_SIM and desc_sim >= MERGE_DESC_SIM:
@@ -165,7 +171,9 @@ class AgencyIndex:
         mh = _minhash(text)
         with self._lock:
             lsh = self._ensure_built()
-            candidates = [(int(key), self._hashes[int(key)].jaccard(mh)) for key in lsh.query(mh)]
+            candidates = [
+                (int(key), self._hashes[int(key)].jaccard(mh)) for key in lsh.query(mh)
+            ]
         candidates = [c for c in candidates if c[1] >= MERGE_DESC_SIM]
         return max(candidates, key=lambda c: c[1]) if candidates else None
 
@@ -186,18 +194,29 @@ def judge_pair(conn: sqlite3.Connection, llm: LLM, job_a: int, job_b: int) -> st
         f"=== Posting 1 ===\n{posting_for_prompt(conn, job_a, cap=3000)}\n\n"
         f"=== Posting 2 ===\n{posting_for_prompt(conn, job_b, cap=3000)}"
     )
-    return llm.chat_json("dupe", job_b, [{"role": "user", "content": prompt}], SameOrDifferent).answer
+    return llm.chat_json(
+        "dupe", job_b, [{"role": "user", "content": prompt}], SameOrDifferent
+    ).answer
 
 
 def merge_jobs(conn: sqlite3.Connection, keep: int, drop: int) -> None:
     """Fold one job into another: its sightings move over and the dropped row goes."""
     with db.transaction(conn):
         conn.execute("UPDATE sightings SET job_id = ? WHERE job_id = ?", (keep, drop))
-        dropped = conn.execute("SELECT status, status_at, follow_up_on FROM jobs WHERE id = ?", (drop,)).fetchone()
+        dropped = conn.execute(
+            "SELECT status, status_at, follow_up_on FROM jobs WHERE id = ?", (drop,)
+        ).fetchone()
         if dropped and dropped["status"] != "none":  # keep any status already set on it
             conn.execute(
                 "UPDATE jobs SET status = ?, status_at = ?, follow_up_on = ? WHERE id = ? AND status = 'none'",
-                (dropped["status"], dropped["status_at"], dropped["follow_up_on"], keep),
+                (
+                    dropped["status"],
+                    dropped["status_at"],
+                    dropped["follow_up_on"],
+                    keep,
+                ),
             )
         conn.execute("DELETE FROM packets WHERE job_id = ?", (drop,))
-        conn.execute("DELETE FROM jobs WHERE id = ?", (drop,))  # dupe_pairs rows go with it
+        conn.execute(
+            "DELETE FROM jobs WHERE id = ?", (drop,)
+        )  # dupe_pairs rows go with it

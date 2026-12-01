@@ -28,7 +28,9 @@ def test_dump_and_restore_round_trip(cfg, conn, tmp_path):
     try:
         assert restored.execute("PRAGMA user_version").fetchone()[0] == version
         assert restored.execute("SELECT COUNT(*) FROM sources").fetchone()[0] == sources
-        assert db.get_setting(restored, "last_list_visit") == "2026-10-08T00:00:00+00:00"
+        assert (
+            db.get_setting(restored, "last_list_visit") == "2026-10-08T00:00:00+00:00"
+        )
     finally:
         restored.close()
     assert cfg.db_path.with_suffix(".db.bak").exists()

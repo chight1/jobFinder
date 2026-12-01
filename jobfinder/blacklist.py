@@ -17,7 +17,10 @@ from jobfinder.rules import BLACKLISTED, Gazetteer
 
 def names(conn: sqlite3.Connection) -> frozenset[str]:
     """The blacklisted employers, as dedupe.company_norm keys."""
-    return frozenset(row["company_norm"] for row in conn.execute("SELECT company_norm FROM blacklist"))
+    return frozenset(
+        row["company_norm"]
+        for row in conn.execute("SELECT company_norm FROM blacklist")
+    )
 
 
 def add(conn: sqlite3.Connection, company_norm: str, company: str) -> int:
@@ -37,11 +40,15 @@ def add(conn: sqlite3.Connection, company_norm: str, company: str) -> int:
         ).rowcount
 
 
-def remove(conn: sqlite3.Connection, cfg: Config, gaz: Gazetteer, company_norm: str) -> int | None:
+def remove(
+    conn: sqlite3.Connection, cfg: Config, gaz: Gazetteer, company_norm: str
+) -> int | None:
     """Take an employer off the list and bring its jobs back. Returns how many came back, or None when
     the employer was not on the list."""
     with db.transaction(conn):
-        if not conn.execute("DELETE FROM blacklist WHERE company_norm = ?", (company_norm,)).rowcount:
+        if not conn.execute(
+            "DELETE FROM blacklist WHERE company_norm = ?", (company_norm,)
+        ).rowcount:
             return None
         jobs = conn.execute(
             "SELECT id, facts FROM jobs WHERE company_norm = ? AND stage = 'code_removed' AND removal_rule = ?",
@@ -50,21 +57,37 @@ def remove(conn: sqlite3.Connection, cfg: Config, gaz: Gazetteer, company_norm: 
         now = db.utc_now()
         for job in jobs:
             if job["facts"] is None:
-                conn.execute("UPDATE jobs SET stage = 'queued', removal_rule = NULL, removal_quote = NULL, "
-                             "changed_at = ? WHERE id = ?", (now, job["id"]))
+                conn.execute(
+                    "UPDATE jobs SET stage = 'queued', removal_rule = NULL, removal_quote = NULL, "
+                    "changed_at = ? WHERE id = ?",
+                    (now, job["id"]),
+                )
                 continue
             # The stage apply_facts starts from: a failed extraction stored empty facts.
             stage = "extract_failed" if job["facts"] == "{}" else "extracted"
-            conn.execute("UPDATE jobs SET stage = ?, changed_at = ? WHERE id = ?", (stage, now, job["id"]))
-            score.apply_facts(conn, conn.execute("SELECT * FROM jobs WHERE id = ?", (job["id"],)).fetchone(), cfg, gaz)
+            conn.execute(
+                "UPDATE jobs SET stage = ?, changed_at = ? WHERE id = ?",
+                (stage, now, job["id"]),
+            )
+            score.apply_facts(
+                conn,
+                conn.execute(
+                    "SELECT * FROM jobs WHERE id = ?", (job["id"],)
+                ).fetchone(),
+                cfg,
+                gaz,
+            )
         return len(jobs)
 
 
 def entries(conn: sqlite3.Connection) -> list[dict[str, Any]]:
     """Every blacklisted employer, newest first, with how many jobs it hides."""
-    return [dict(row) for row in conn.execute(
-        "SELECT b.company_norm, b.company, b.added_at, "
-        "(SELECT COUNT(*) FROM jobs j WHERE j.company_norm = b.company_norm AND j.removal_rule = ?) AS hidden "
-        "FROM blacklist b ORDER BY b.added_at DESC",
-        (BLACKLISTED,),
-    )]
+    return [
+        dict(row)
+        for row in conn.execute(
+            "SELECT b.company_norm, b.company, b.added_at, "
+            "(SELECT COUNT(*) FROM jobs j WHERE j.company_norm = b.company_norm AND j.removal_rule = ?) AS hidden "
+            "FROM blacklist b ORDER BY b.added_at DESC",
+            (BLACKLISTED,),
+        )
+    ]

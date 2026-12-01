@@ -13,7 +13,9 @@ const summary = computed(() => {
   const on = props.filter.options.filter((o) => o.on);
   if (on.length === props.filter.options.length) return "Any";
   if (on.length === 0) return "None";
-  return on.length === 1 ? on[0]!.label : `${on.length} of ${props.filter.options.length}`;
+  return on.length === 1
+    ? on[0]!.label
+    : `${on.length} of ${props.filter.options.length}`;
 });
 
 function openOnes(): string[] {
@@ -29,7 +31,10 @@ function remember(event: Event) {
   const open = (event.target as HTMLDetailsElement).open;
   const others = openOnes().filter((key) => key !== props.filter.key);
   try {
-    localStorage.setItem(OPEN_KEY, JSON.stringify(open ? [...others, props.filter.key] : others));
+    localStorage.setItem(
+      OPEN_KEY,
+      JSON.stringify(open ? [...others, props.filter.key] : others),
+    );
   } catch {}
 }
 </script>
@@ -40,9 +45,17 @@ function remember(event: Event) {
       <span class="filter-name">{{ filter.label }}</span>
       <span class="filter-summary">{{ summary }}</span>
     </summary>
-    <div class="filter-options" role="group" :aria-label="`${filter.label} filter`">
+    <div
+      class="filter-options"
+      role="group"
+      :aria-label="`${filter.label} filter`"
+    >
       <label v-for="option in filter.options" :key="option.key">
-        <input type="checkbox" :checked="option.on" @change="emit('flip', option.key)">
+        <input
+          type="checkbox"
+          :checked="option.on"
+          @change="emit('flip', option.key)"
+        />
         {{ option.label }}
       </label>
     </div>

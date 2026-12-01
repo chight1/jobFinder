@@ -43,32 +43,78 @@ def test_location(location, expected, gaz):
 
 
 def _geonames_city(name: str, alternates: str, country: str, population: int) -> str:
-    return "\t".join(["1", name, name, alternates, "0", "0", "P", "PPL", country, "", "01", "", "", "",
-                      str(population), "", "", "", ""])
+    return "\t".join(
+        [
+            "1",
+            name,
+            name,
+            alternates,
+            "0",
+            "0",
+            "P",
+            "PPL",
+            country,
+            "",
+            "01",
+            "",
+            "",
+            "",
+            str(population),
+            "",
+            "",
+            "",
+            "",
+        ]
+    )
 
 
 @pytest.fixture(scope="module")
 def kanji_gaz(tmp_path_factory) -> rules.Gazetteer:
     folder = tmp_path_factory.mktemp("geonames")
-    (folder / "admin1CodesASCII.txt").write_text("JP.01\tTokyo\tTokyo\t1\n", encoding="utf-8")
-    (folder / "countryInfo.txt").write_text("".join(
-        f"{code}\t{code3}\t0\t\t{name}\t\t0\t{population}\n"
-        for code, code3, name, population in (("JP", "JPN", "Japan", 125_000_000), ("CN", "CHN", "China", 1_400_000_000),
-                                              ("TW", "TWN", "Taiwan", 23_000_000))), encoding="utf-8")
-    (folder / "cities15000.txt").write_text("\n".join([
-        _geonames_city("Shanghai", "上海,Shanghai", "CN", 24_000_000),
-        _geonames_city("Taipei", "台北,台北市", "TW", 2_600_000),
-        _geonames_city("Kami", "上", "JP", 20_000),  # one-character names stand for Japanese places only
-        _geonames_city("Kita", "北", "JP", 350_000),
-        _geonames_city("Fuzhou", "福州", "CN", 7_000_000),
-        _geonames_city("Fukushima", "福州,福島", "JP", 280_000),  # an invented clash: the Japanese city keeps it
-    ]) + "\n", encoding="utf-8")
+    (folder / "admin1CodesASCII.txt").write_text(
+        "JP.01\tTokyo\tTokyo\t1\n", encoding="utf-8"
+    )
+    (folder / "countryInfo.txt").write_text(
+        "".join(
+            f"{code}\t{code3}\t0\t\t{name}\t\t0\t{population}\n"
+            for code, code3, name, population in (
+                ("JP", "JPN", "Japan", 125_000_000),
+                ("CN", "CHN", "China", 1_400_000_000),
+                ("TW", "TWN", "Taiwan", 23_000_000),
+            )
+        ),
+        encoding="utf-8",
+    )
+    (folder / "cities15000.txt").write_text(
+        "\n".join(
+            [
+                _geonames_city("Shanghai", "上海,Shanghai", "CN", 24_000_000),
+                _geonames_city("Taipei", "台北,台北市", "TW", 2_600_000),
+                _geonames_city(
+                    "Kami", "上", "JP", 20_000
+                ),  # one-character names stand for Japanese places only
+                _geonames_city("Kita", "北", "JP", 350_000),
+                _geonames_city("Fuzhou", "福州", "CN", 7_000_000),
+                _geonames_city(
+                    "Fukushima", "福州,福島", "JP", 280_000
+                ),  # an invented clash: the Japanese city keeps it
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
     return rules.Gazetteer.from_geonames(folder)
 
 
 @pytest.mark.parametrize(
     ("location", "expected"),
-    [("上海", "outside"), ("台北市", "outside"), ("北", "japan"), ("福州", "japan"), ("東京都", "japan")],
+    [
+        ("上海", "outside"),
+        ("台北市", "outside"),
+        ("北", "japan"),
+        ("福州", "japan"),
+        ("東京都", "japan"),
+    ],
 )
 def test_kanji_places_beyond_japan(location, expected, kanji_gaz):
     assert rules.classify_location(location, kanji_gaz) == expected
@@ -88,22 +134,48 @@ def test_kanji_places_beyond_japan(location, expected, kanji_gaz):
     ],
 )
 def test_title_rule(title, removed, gaz):
-    removal = rules.code_rules(title=title, location="", description_text="", fields={}, gaz=gaz)
+    removal = rules.code_rules(
+        title=title, location="", description_text="", fields={}, gaz=gaz
+    )
     assert (removal is not None and removal.rule == "not software") is removed
 
 
 def test_japanese_posting_queues_behind_every_english_one(gaz, profile):
-    text = "私たちはソフトウェアエンジニアを募集しています。業務内容は開発です。" * 3 + " React TypeScript"
-    assert rules.code_rules(title="Engineer", location="", description_text=text, fields={}, gaz=gaz) is None
-    best = {"title": "Senior React Engineer", "location": "Tokyo", "posted_at": None, "fields": {}, "gaz": gaz,
-            "profile": profile, "rates": {"USD": 1.0}}
-    assert rules.prescore(**best, description_text=text) < 0  # the lowest English prescore is 0
+    text = (
+        "私たちはソフトウェアエンジニアを募集しています。業務内容は開発です。" * 3
+        + " React TypeScript"
+    )
+    assert (
+        rules.code_rules(
+            title="Engineer", location="", description_text=text, fields={}, gaz=gaz
+        )
+        is None
+    )
+    best = {
+        "title": "Senior React Engineer",
+        "location": "Tokyo",
+        "posted_at": None,
+        "fields": {},
+        "gaz": gaz,
+        "profile": profile,
+        "rates": {"USD": 1.0},
+    }
+    assert (
+        rules.prescore(**best, description_text=text) < 0
+    )  # the lowest English prescore is 0
     assert rules.prescore(**best, description_text="We build payments software.") == 5
 
 
 def test_english_posting_mentioning_japanese_kept(gaz):
-    text = "We build payments software. Japanese (JLPT N2) is a plus. 日本語 welcome. " * 5
-    assert rules.code_rules(title="Engineer", location="", description_text=text, fields={}, gaz=gaz) is None
+    text = (
+        "We build payments software. Japanese (JLPT N2) is a plus. 日本語 welcome. " * 5
+    )
+    assert (
+        rules.code_rules(
+            title="Engineer", location="", description_text=text, fields={}, gaz=gaz
+        )
+        is None
+    )
 
 
 @pytest.mark.parametrize(
@@ -113,32 +185,59 @@ def test_english_posting_mentioning_japanese_kept(gaz):
         ({"employment_type": "Freelance"}, "Engineer", True),
         ({"employment_type": "Temporary"}, "Engineer", True),
         ({"employment_type": "Full-time"}, "Engineer", False),
-        ({"employment_type": "Full-time, Contract"}, "Engineer", False),  # not a clear case
+        (
+            {"employment_type": "Full-time, Contract"},
+            "Engineer",
+            False,
+        ),  # not a clear case
         ({}, "Contract React Developer", True),
         ({}, "[Freelance] Java Engineer", True),
         ({}, "Engineer (contract to hire)", False),
     ],
 )
 def test_contract_rule(fields, title, removed, gaz):
-    removal = rules.code_rules(title=title, location="", description_text="", fields=fields, gaz=gaz)
+    removal = rules.code_rules(
+        title=title, location="", description_text="", fields=fields, gaz=gaz
+    )
     assert (removal is not None and removal.rule == "contract") is removed
 
 
 def test_location_removal_carries_the_text_as_quote(gaz):
-    removal = rules.code_rules(title="Engineer", location="Remote - US", description_text="", fields={}, gaz=gaz)
+    removal = rules.code_rules(
+        title="Engineer",
+        location="Remote - US",
+        description_text="",
+        fields={},
+        gaz=gaz,
+    )
     assert removal == rules.Removal("location", "Remote - US")
 
 
 def test_prescore_weights(gaz, profile):
     rates = {"USD": 1.0}
     best = rules.prescore(
-        title="Senior React Engineer", location="Tokyo", posted_at=None,
-        fields={"pay_min": 90_000, "pay_max": 110_000, "pay_currency": "USD", "pay_period": "year"},
-        gaz=gaz, profile=profile, rates=rates,
+        title="Senior React Engineer",
+        location="Tokyo",
+        posted_at=None,
+        fields={
+            "pay_min": 90_000,
+            "pay_max": 110_000,
+            "pay_currency": "USD",
+            "pay_period": "year",
+        },
+        gaz=gaz,
+        profile=profile,
+        rates=rates,
     )
     assert best == 3 * 1 + 2 * 1 + 1  # location, title, pay; no posted date
     bare_remote = rules.prescore(
-        title="Engineer", location="Remote", posted_at=None, fields={}, gaz=gaz, profile=profile, rates=rates
+        title="Engineer",
+        location="Remote",
+        posted_at=None,
+        fields={},
+        gaz=gaz,
+        profile=profile,
+        rates=rates,
     )
     assert bare_remote == 3 * 0.5 + 2 * 0.5
 
@@ -150,7 +249,11 @@ FACTS = {
     "work_mode": "remote",
     "office_city": None,
     "is_software_job": "yes",
-    "evidence": {"open_to_japan_resident": "Remote within APAC", "japanese": "", "employment": "Full-time"},
+    "evidence": {
+        "open_to_japan_resident": "Remote within APAC",
+        "japanese": "",
+        "employment": "Full-time",
+    },
 }
 
 
@@ -160,7 +263,10 @@ FACTS = {
         ({}, None),
         ({"open_to_japan_resident": "no"}, "Not open to Japan"),
         ({"open_to_japan_resident": "unclear"}, None),
-        ({"japanese": "required"}, None),  # not a removal: the job goes to the Japanese list
+        (
+            {"japanese": "required"},
+            None,
+        ),  # not a removal: the job goes to the Japanese list
         ({"japanese": "plus"}, None),
         ({"employment": "contract"}, "Not payroll"),
         ({"employment": "dispatch"}, None),
@@ -175,13 +281,20 @@ FACTS = {
     ],
 )
 def test_fact_rules(change, rule, gaz, profile):
-    removal = rules.fact_rules(FACTS | change, title="Engineer", profile=profile, gaz=gaz)
+    removal = rules.fact_rules(
+        FACTS | change, title="Engineer", profile=profile, gaz=gaz
+    )
     assert (removal.rule if removal else None) == rule
 
 
 def test_restored_rule_never_removes_again(gaz, profile):
     facts = FACTS | {"employment": "contract"}
-    assert rules.fact_rules(facts, title="Engineer", profile=profile, gaz=gaz, restored=["Not payroll"]) is None
+    assert (
+        rules.fact_rules(
+            facts, title="Engineer", profile=profile, gaz=gaz, restored=["Not payroll"]
+        )
+        is None
+    )
 
 
 def test_needs_japanese():
