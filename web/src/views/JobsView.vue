@@ -1,11 +1,6 @@
 <script setup lang="ts">
-import { computed, onUnmounted, ref, shallowRef, watch } from "vue";
-import {
-  type LocationQuery,
-  RouterLink,
-  useRoute,
-  useRouter,
-} from "vue-router";
+import { computed, ref, shallowRef, watch } from "vue";
+import { RouterLink, useRoute, useRouter } from "vue-router";
 import { announce } from "../announce";
 import { api, type JobList, type JobsQuery } from "../api/client";
 import type { Undo } from "../cardButtons";
@@ -14,17 +9,18 @@ import CopyLinks from "../components/CopyLinks.vue";
 import FilterBar from "../components/FilterBar.vue";
 import JobTile from "../components/JobTile.vue";
 import UndoBar from "../components/UndoBar.vue";
-import { insertByScore, localToday, statusName } from "../jobs";
+import { insertByScore, localToday, saveJobsQuery, statusName } from "../jobs";
+import { onShownAgain, pollWhileShown } from "../shown";
 
 // The jobs table: every job, narrowed by filters, best first. The API holds the filters and says which
 // options are on; the choice lives in the query string, and this browser remembers the last one, so a bare
-// /jobs (the Jobs tab) opens where the last visit left off. The page adds jobs as the model finishes them, and asks
-// again after a button changes a job, since the job may no longer pass the filters; the undo bar then
-// offers to take the change back. The list is best first, or the jobs changed last first.
+// /jobs (the Jobs tab) opens where the last visit left off (the router does that). The page adds jobs as
+// the model finishes them, and asks again after a button changes a job, since the job may no longer
+// pass the filters; the undo bar then offers to take the change back. The list is best first, or the
+// jobs changed last first. The page stays alive while another is shown, and loads again when shown again.
 const route = useRoute();
 const router = useRouter();
 const POLL_MS = 10_000;
-const SAVED_KEY = "jobs.query";
 
 const list = ref<JobList | null>(null);
 const failed = ref(false);
@@ -58,34 +54,15 @@ async function load() {
   }
 }
 
-// Storage can be blocked (a private window, say); the page then just starts from the defaults.
-function remember() {
-  try {
-    localStorage.setItem(SAVED_KEY, JSON.stringify(route.query));
-  } catch {}
-}
-function remembered(): LocationQuery {
-  try {
-    return JSON.parse(localStorage.getItem(SAVED_KEY) ?? "{}");
-  } catch {
-    return {};
-  }
-}
-
-const saved = Object.keys(route.query).length ? {} : remembered();
-if (Object.keys(saved).length)
-  router.replace({ query: saved }); // the watch below loads it
-else {
-  remember();
-  load();
-}
 watch(
   () => route.query,
-  () => {
-    remember();
+  (query) => {
+    saveJobsQuery(query);
     load();
   },
+  { immediate: true },
 );
+onShownAgain(load);
 
 // The last change made from a card, for the undo bar; a change without an undo (Restore) clears it.
 const undo = shallowRef<Undo | null>(null);
@@ -100,7 +77,6 @@ function undoDone(undone: boolean) {
 
 // Every 10 seconds, ask for the jobs listed since the last answer. Sorted by changes, new jobs would
 // land at the bottom anyway, so they wait for the next load.
-let timer: number | undefined;
 async function poll() {
   try {
     const shown = sort.value === "score" ? list.value : null;
@@ -119,10 +95,8 @@ async function poll() {
   } catch {
     // The server is down or restarting; the next check tries again.
   }
-  timer = window.setTimeout(poll, POLL_MS);
 }
-timer = window.setTimeout(poll, POLL_MS);
-onUnmounted(() => window.clearTimeout(timer));
+pollWhileShown(poll, POLL_MS);
 
 const withoutSkill = () => {
   const { skill: _, ...rest } = route.query;

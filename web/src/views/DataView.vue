@@ -3,6 +3,7 @@ import { computed, ref, watch } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
 import { api, type TablePage } from "../api/client";
 import QueryLink from "../components/QueryLink.vue";
+import { onShownAgain } from "../shown";
 
 // Every table, read-only: newest rows first, 50 a page, with a search across all columns. The table,
 // search and page live in the query string (?table=sightings&q=Acme&page=2).
@@ -35,6 +36,7 @@ async function load() {
   }
 }
 watch([table, q, page], load, { immediate: true });
+onShownAgain(load);
 
 const search = ref(q.value);
 watch(q, (value) => (search.value = value));

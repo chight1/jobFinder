@@ -5,6 +5,7 @@ import { api, type SkillsPage } from "../api/client";
 import { skillLink } from "../jobs";
 import LevelPicker from "../components/LevelPicker.vue";
 import QueryLink from "../components/QueryLink.vue";
+import { onShownAgain } from "../shown";
 
 // Every skill the jobs name, most common first, with your level beside each. The filters live in the
 // query string (?scope=all&japanese=1), so a filtered view survives a reload and can be linked to.
@@ -31,6 +32,7 @@ async function load() {
   }
 }
 watch([scope, japanese], load, { immediate: true });
+onShownAgain(load);
 
 const newName = ref("");
 const newLevel = ref(2);

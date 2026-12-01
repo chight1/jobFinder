@@ -10,7 +10,7 @@ from typing import Any
 
 from jobfinder import db, processes
 from jobfinder.config import Profile
-from jobfinder.score import canonical_skill, skill_level
+from jobfinder.score import canonical_skill, skill_levels
 from jobfinder.text import to_text
 
 # Tables shown on the Data page, most useful first.
@@ -166,6 +166,7 @@ def skill_stats(
             if spelling.strip():
                 stats[canonical_skill(spelling)]["spellings"][spelling.strip()] += 1
 
+    levels = skill_levels(profile)
     rows = []
     for entry in stats.values():
         scores = entry["scores"]
@@ -176,7 +177,7 @@ def skill_stats(
                 "jobs": entry["jobs"],
                 "share": entry["jobs"] / len(jobs) if jobs else 0.0,
                 "main": entry["main"],
-                "level": skill_level(entry["key"], profile),
+                "level": levels.get(entry["key"], 0),
                 "avg_score": sum(scores) / len(scores) if scores else None,
             }
         )

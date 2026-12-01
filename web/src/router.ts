@@ -7,10 +7,13 @@ import JobsView from "./views/JobsView.vue";
 import JobView from "./views/JobView.vue";
 import PacketView from "./views/PacketView.vue";
 import SkillsView from "./views/SkillsView.vue";
+import { savedJobsQuery } from "./jobs";
 
 declare module "vue-router" {
   interface RouteMeta {
     title: string;
+    /** A top-bar page: it stays alive while another page is shown (KeptPage). */
+    kept?: true;
   }
 }
 
@@ -22,7 +25,18 @@ export const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
     { path: "/", redirect: "/jobs" },
-    { path: "/jobs", component: JobsView, meta: { title: "Jobs" } },
+    {
+      path: "/jobs",
+      component: JobsView,
+      meta: { title: "Jobs", kept: true },
+      // A bare /jobs (the Jobs tab) opens with the filters of the last visit. Only on coming to the
+      // page: a filter change while on it is a query change, which does not pass through here.
+      beforeEnter: (to) => {
+        const saved = Object.keys(to.query).length ? {} : savedJobsQuery();
+        if (Object.keys(saved).length)
+          return { path: to.path, query: saved, replace: true };
+      },
+    },
     {
       path: "/jobs/:id(\\d+)",
       component: JobView,
@@ -35,15 +49,27 @@ export const router = createRouter({
       props: id,
       meta: { title: "Packet" },
     },
-    { path: "/skills", component: SkillsView, meta: { title: "Skills" } },
-    { path: "/health", component: HealthView, meta: { title: "Health" } },
+    {
+      path: "/skills",
+      component: SkillsView,
+      meta: { title: "Skills", kept: true },
+    },
+    {
+      path: "/health",
+      component: HealthView,
+      meta: { title: "Health", kept: true },
+    },
     {
       path: "/blacklist",
       component: BlacklistView,
-      meta: { title: "Blacklist" },
+      meta: { title: "Blacklist", kept: true },
     },
-    { path: "/activity", component: ActivityView, meta: { title: "Activity" } },
-    { path: "/data", component: DataView, meta: { title: "Data" } },
+    {
+      path: "/activity",
+      component: ActivityView,
+      meta: { title: "Activity", kept: true },
+    },
+    { path: "/data", component: DataView, meta: { title: "Data", kept: true } },
   ],
 });
 

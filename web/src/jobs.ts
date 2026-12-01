@@ -42,6 +42,22 @@ export const skillLink = (
 });
 
 /** "unicorn" to "Unicorn": for values shown as labels. */
+// The Jobs page's last filters, kept in this browser, so the Jobs tab opens where the last visit
+// left off. Storage can be blocked (a private window, say); the page then starts from the defaults.
+const SAVED_QUERY_KEY = "jobs.query";
+export function saveJobsQuery(query: LocationQuery): void {
+  try {
+    localStorage.setItem(SAVED_QUERY_KEY, JSON.stringify(query));
+  } catch {}
+}
+export function savedJobsQuery(): LocationQuery {
+  try {
+    return JSON.parse(localStorage.getItem(SAVED_QUERY_KEY) ?? "{}");
+  } catch {
+    return {};
+  }
+}
+
 export const capitalized = (text: string): string =>
   text.charAt(0).toUpperCase() + text.slice(1);
 

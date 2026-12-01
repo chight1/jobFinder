@@ -1,16 +1,16 @@
 <script setup lang="ts">
-import { onUnmounted, ref } from "vue";
+import { ref } from "vue";
 import { RouterLink } from "vue-router";
 import { api, type Activity } from "../api/client";
+import { onShownAgain, pollWhileShown } from "../shown";
 import { browserZone, clockTime } from "../time";
 
 // What is running right now, queue progress, the latest web requests and model calls, and the end of the
-// log. It asks the server again every 5 seconds while the page is open.
+// log. It asks the server again every 5 seconds while the page is shown.
 const POLL_MS = 5_000;
 const activity = ref<Activity | null>(null);
 const failed = ref(false);
 
-let timer: number | undefined;
 async function refresh() {
   try {
     const { data } = await api.GET("/activity");
@@ -19,10 +19,10 @@ async function refresh() {
   } catch {
     failed.value = true; // the server is down or restarting; the next check tries again
   }
-  timer = window.setTimeout(refresh, POLL_MS);
 }
 refresh();
-onUnmounted(() => window.clearTimeout(timer));
+onShownAgain(refresh);
+pollWhileShown(refresh, POLL_MS);
 
 const jobId = (detail: string) => detail.slice(1); // a model call's detail is "#123"
 const zone = browserZone();
