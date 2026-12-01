@@ -71,7 +71,9 @@ class Shared:
     aliases: dict[str, str]
     source_kinds: dict[str, str]
     agency_index: AgencyIndex
-    blacklist: frozenset[str] = frozenset()  # company_norm keys of employers whose jobs are always removed
+    blacklist: frozenset[str] = (
+        frozenset()
+    )  # company_norm keys of employers whose jobs are always removed
     dry_run: bool = False
     agencies: list[str] = field(init=False)
 
@@ -135,7 +137,9 @@ class Runner:
 
     # --- one listing -----------------------------------------------------------------
 
-    def _context(self, source_id: str, config: dict[str, Any], board: dict[str, Any] | None) -> Context:
+    def _context(
+        self, source_id: str, config: dict[str, Any], board: dict[str, Any] | None
+    ) -> Context:
         board_id = board["id"] if board else None
         return Context(
             source_id=source_id,
@@ -146,7 +150,9 @@ class Runner:
             board=board,
         )
 
-    def _known(self, source_id: str, board_id: int | None, ids: Iterable[str]) -> set[str]:
+    def _known(
+        self, source_id: str, board_id: int | None, ids: Iterable[str]
+    ) -> set[str]:
         ids = list(ids)
         found: set[str] = set()
         for i in range(0, len(ids), 500):
@@ -160,13 +166,20 @@ class Runner:
         return found
 
     def _ingest(
-        self, ctx: Context, detail: ModuleType, source: sqlite3.Row, board_id: int | None, listing: Listing
+        self,
+        ctx: Context,
+        detail: ModuleType,
+        source: sqlite3.Row,
+        board_id: int | None,
+        listing: Listing,
     ) -> Tally:
         """detail is the module whose fetch_detail opens job pages (see detail_loader)."""
         tally = self.unfinished = Tally(parsed=len(listing.summaries))
         if self.s.dry_run:
             for summary in listing.summaries:
-                print(f"{summary.external_id}\t{summary.title}\t{summary.company}\t{summary.location}\t{summary.url}")
+                print(
+                    f"{summary.external_id}\t{summary.title}\t{summary.company}\t{summary.location}\t{summary.url}"
+                )
             return tally
         for summary in listing.summaries:
             if ctx.out_of_time():
@@ -194,7 +207,12 @@ class Runner:
         return tally
 
     def _one(
-        self, ctx: Context, detail: ModuleType, source: sqlite3.Row, board_id: int | None, summary: Summary
+        self,
+        ctx: Context,
+        detail: ModuleType,
+        source: sqlite3.Row,
+        board_id: int | None,
+        summary: Summary,
     ) -> Outcome:
         summary = replace(summary, location=self._place(ctx, summary))
         if not summary.company and source["kind"] == "agent":
@@ -221,12 +239,16 @@ class Runner:
         if not summary.from_link:
             removal = self._code_rules(summary)
             if removal:
-                self._create(summary, url, source, board_id, key, "code_removed", removal)
+                self._create(
+                    summary, url, source, board_id, key, "code_removed", removal
+                )
                 return "removed"
 
         if not summary.description:
             summary = detail.fetch_detail(ctx, summary)
-            summary = replace(summary, location=self._place(ctx, summary), from_link=False)
+            summary = replace(
+                summary, location=self._place(ctx, summary), from_link=False
+            )
             new_key = self._key(summary)
             if new_key != key:
                 key = new_key
@@ -235,13 +257,22 @@ class Runner:
                     self._attach(job, summary, url, source, board_id)
                     return "attached"
 
-        removal = self._code_rules(summary)  # again: the detail adds the language and maybe the place
+        removal = self._code_rules(
+            summary
+        )  # again: the detail adds the language and maybe the place
         if removal:
             self._create(summary, url, source, board_id, key, "code_removed", removal)
             return "removed"
         return self._place_new(summary, url, source, board_id, key)
 
-    def _place_new(self, summary: Summary, url: str, source: sqlite3.Row, board_id: int | None, key: _Key) -> Outcome:
+    def _place_new(
+        self,
+        summary: Summary,
+        url: str,
+        source: sqlite3.Row,
+        board_id: int | None,
+        key: _Key,
+    ) -> Outcome:
         """Dedupe level 3, then a new job in the model queue."""
         text = to_text(summary.description)
         if is_agency(key.company, self.s.agencies):
@@ -252,8 +283,9 @@ class Runner:
         else:
             borderline: list[tuple[int, float, float]] = []
             for other in self._recent_jobs_at(key.company):
-                verdict, title_sim, desc_sim = fuzzy_verdict(key.title, text, other["title_norm"],
-                                                             to_text(other["description"]))
+                verdict, title_sim, desc_sim = fuzzy_verdict(
+                    key.title, text, other["title_norm"], to_text(other["description"])
+                )
                 if verdict == "merge":
                     self._attach(other, summary, url, source, board_id)
                     return "attached"
@@ -268,7 +300,10 @@ class Runner:
     # --- rules and keys -----------------------------------------------------------------
 
     def _code_rules(self, summary: Summary) -> rules.Removal | None:
-        if summary.company and company_norm(summary.company, self.s.aliases) in self.s.blacklist:
+        if (
+            summary.company
+            and company_norm(summary.company, self.s.aliases) in self.s.blacklist
+        ):
             return rules.Removal(rules.BLACKLISTED, summary.company)
         return rules.code_rules(
             title=summary.title,
@@ -285,7 +320,9 @@ class Runner:
         fixed_location when the pages give a wrong one (the same boilerplate countries on every job)."""
         if ctx.config.get("fixed_location"):
             return ctx.config["fixed_location"]
-        return short_location(summary.location or ctx.config.get("default_location", ""))
+        return short_location(
+            summary.location or ctx.config.get("default_location", "")
+        )
 
     def _key(self, summary: Summary) -> _Key:
         return _Key(
@@ -321,7 +358,14 @@ class Runner:
 
     # --- writes ---------------------------------------------------------------------------
 
-    def _insert_sighting(self, summary: Summary, url: str, source_id: str, board_id: int | None, job_id: int | None) -> int:
+    def _insert_sighting(
+        self,
+        summary: Summary,
+        url: str,
+        source_id: str,
+        board_id: int | None,
+        job_id: int | None,
+    ) -> int:
         now = db.utc_now()
         description = summary.description
         cur = self.conn.execute(
@@ -331,11 +375,24 @@ class Runner:
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
-                source_id, board_id, summary.external_id, url, summary.title, summary.company,
-                summary.location, summary.posted_at, description,
-                hashlib.sha256(description.encode("utf-8")).hexdigest() if description else None,
-                db.dumps({k: v for k, v in summary.fields.items() if v not in (None, "")}),
-                now, now, job_id,
+                source_id,
+                board_id,
+                summary.external_id,
+                url,
+                summary.title,
+                summary.company,
+                summary.location,
+                summary.posted_at,
+                description,
+                hashlib.sha256(description.encode("utf-8")).hexdigest()
+                if description
+                else None,
+                db.dumps(
+                    {k: v for k, v in summary.fields.items() if v not in (None, "")}
+                ),
+                now,
+                now,
+                job_id,
             ),
         )
         return cur.lastrowid
@@ -353,37 +410,64 @@ class Runner:
         prescore = 0.0
         if stage == "queued":
             prescore = rules.prescore(
-                title=summary.title, location=summary.location, posted_at=summary.posted_at,
-                fields=summary.fields, gaz=self.s.gaz, profile=self.s.cfg.profile, rates=self.s.cfg.currency,
+                title=summary.title,
+                location=summary.location,
+                posted_at=summary.posted_at,
+                fields=summary.fields,
+                gaz=self.s.gaz,
+                profile=self.s.cfg.profile,
+                rates=self.s.cfg.currency,
                 description_text=to_text(summary.description),
             )
         with db.transaction(self.conn):
-            sighting_id = self._insert_sighting(summary, url, source["id"], board_id, None)
+            sighting_id = self._insert_sighting(
+                summary, url, source["id"], board_id, None
+            )
             job_id = self.conn.execute(
                 "INSERT INTO jobs (company_norm, title_norm, city_norm, primary_sighting_id, stage, "
                 "removal_rule, removal_quote, prescore, first_seen_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                (key.company, key.title, key.city, sighting_id, stage,
-                 removal.rule if removal else None, removal.quote[:500] if removal else None,
-                 prescore, db.utc_now()),
+                (
+                    key.company,
+                    key.title,
+                    key.city,
+                    sighting_id,
+                    stage,
+                    removal.rule if removal else None,
+                    removal.quote[:500] if removal else None,
+                    prescore,
+                    db.utc_now(),
+                ),
             ).lastrowid
-            self.conn.execute("UPDATE sightings SET job_id = ? WHERE id = ?", (job_id, sighting_id))
+            self.conn.execute(
+                "UPDATE sightings SET job_id = ? WHERE id = ?", (job_id, sighting_id)
+            )
         return job_id
 
     def _attach(
-        self, job: sqlite3.Row, summary: Summary, url: str, source: sqlite3.Row, board_id: int | None
+        self,
+        job: sqlite3.Row,
+        summary: Summary,
+        url: str,
+        source: sqlite3.Row,
+        board_id: int | None,
     ) -> None:
         """Add a sighting to an existing job, moving the primary link if the new one is better."""
         with db.transaction(self.conn):
-            sighting_id = self._insert_sighting(summary, url, source["id"], board_id, job["id"])
+            sighting_id = self._insert_sighting(
+                summary, url, source["id"], board_id, job["id"]
+            )
             current = self.conn.execute(
                 "SELECT s.source_id, s.company_raw FROM jobs j JOIN sightings s ON s.id = j.primary_sighting_id "
                 "WHERE j.id = ?",
                 (job["id"],),
             ).fetchone()
-            if current is None or self._rank(source["id"], summary.company) < self._rank(
-                current["source_id"], current["company_raw"]
-            ):
-                self.conn.execute("UPDATE jobs SET primary_sighting_id = ? WHERE id = ?", (sighting_id, job["id"]))
+            if current is None or self._rank(
+                source["id"], summary.company
+            ) < self._rank(current["source_id"], current["company_raw"]):
+                self.conn.execute(
+                    "UPDATE jobs SET primary_sighting_id = ? WHERE id = ?",
+                    (sighting_id, job["id"]),
+                )
 
     def _rank(self, source_id: str, company_raw: str) -> int:
         """Employer's hiring system, then a Japan board, then a global board, then an agent."""
@@ -391,8 +475,15 @@ class Runner:
             return _KIND_RANK["agent"]
         return _KIND_RANK.get(self.s.source_kinds.get(source_id, "global_board"), 2)
 
-    def _pair(self, job_a: int, job_b: int, title_sim: float | None, desc_sim: float, verdict: str | None,
-              decided_by: str | None) -> None:
+    def _pair(
+        self,
+        job_a: int,
+        job_b: int,
+        title_sim: float | None,
+        desc_sim: float,
+        verdict: str | None,
+        decided_by: str | None,
+    ) -> None:
         self.conn.execute(
             "INSERT OR IGNORE INTO dupe_pairs (job_a, job_b, title_sim, desc_sim, verdict, decided_by) "
             "VALUES (?, ?, ?, ?, ?, ?)",
@@ -400,9 +491,14 @@ class Runner:
         )
 
     def _touch(self, sighting: sqlite3.Row) -> None:
-        self.conn.execute("UPDATE sightings SET last_seen_at = ? WHERE id = ?", (db.utc_now(), sighting["id"]))
+        self.conn.execute(
+            "UPDATE sightings SET last_seen_at = ? WHERE id = ?",
+            (db.utc_now(), sighting["id"]),
+        )
 
-    def _mark_board(self, board: sqlite3.Row, *, job_count: int | None, cursor: dict | None = None) -> None:
+    def _mark_board(
+        self, board: sqlite3.Row, *, job_count: int | None, cursor: dict | None = None
+    ) -> None:
         """Move the board between tiers: active (has jobs), cold (no jobs), dead (404)."""
         if self.s.dry_run:
             return
@@ -417,8 +513,13 @@ class Runner:
         self.conn.execute(
             "UPDATE companies SET tier = ?, dead_streak = 0, last_checked_at = ?, last_job_count = ?, cursor = ? "
             "WHERE id = ?",
-            ("active" if job_count else "cold", db.utc_now(), job_count,
-             db.dumps(cursor) if cursor else None, board["id"]),
+            (
+                "active" if job_count else "cold",
+                db.utc_now(),
+                job_count,
+                db.dumps(cursor) if cursor else None,
+                board["id"],
+            ),
         )
 
     @staticmethod
@@ -435,12 +536,21 @@ def fetch_kind(collector: str) -> str:
     return "html" if collector in _HTML_COLLECTORS else "api"
 
 
-def record_outcome(conn: sqlite3.Connection, cfg: Config, source: sqlite3.Row, tally: Tally,
-                   blocked: str | None, *, requests: int) -> None:
+def record_outcome(
+    conn: sqlite3.Connection,
+    cfg: Config,
+    source: sqlite3.Row,
+    tally: Tally,
+    blocked: str | None,
+    *,
+    requests: int,
+) -> None:
     """Keep the run's totals for the Health page, and back off a blocked source or ease a clean one
     back toward its default gap."""
     fetch_cfg = cfg.fetch
-    base = source["base_delay_s"] or float(fetch_cfg[f"{fetch_kind(source['collector'])}_gap_s"])
+    base = source["base_delay_s"] or float(
+        fetch_cfg[f"{fetch_kind(source['collector'])}_gap_s"]
+    )
     current = source["min_delay_s"] or base
     now = datetime.now(UTC)
     totals = db.dumps(asdict(tally) | {"requests": requests})
@@ -448,16 +558,27 @@ def record_outcome(conn: sqlite3.Connection, cfg: Config, source: sqlite3.Row, t
         conn.execute(
             "UPDATE sources SET backoff_until = ?, min_delay_s = ?, fail_streak = fail_streak + 1, "
             "last_run_at = ?, last_status = ?, last_tally = ? WHERE id = ?",
-            ((now + timedelta(hours=20)).isoformat(timespec="seconds"),
-             min(float(fetch_cfg["max_gap_s"]), current * 2), now.isoformat(timespec="seconds"),
-             f"blocked: {blocked}", totals, source["id"]),
+            (
+                (now + timedelta(hours=20)).isoformat(timespec="seconds"),
+                min(float(fetch_cfg["max_gap_s"]), current * 2),
+                now.isoformat(timespec="seconds"),
+                f"blocked: {blocked}",
+                totals,
+                source["id"],
+            ),
         )
         return
     eased = max(base, current / 2)
     conn.execute(
         "UPDATE sources SET backoff_until = NULL, min_delay_s = ?, fail_streak = 0, last_run_at = ?, "
         "last_status = ?, last_tally = ? WHERE id = ?",
-        (None if eased <= base else eased, now.isoformat(timespec="seconds"), tally.status, totals, source["id"]),
+        (
+            None if eased <= base else eased,
+            now.isoformat(timespec="seconds"),
+            tally.status,
+            totals,
+            source["id"],
+        ),
     )
 
 
@@ -481,8 +602,12 @@ def fill_detail(conn: sqlite3.Connection, fetcher: Fetcher, sighting_id: int) ->
         return
     board = None
     if row["board_id"] is not None:
-        board = conn.execute("SELECT * FROM companies WHERE id = ?", (row["board_id"],)).fetchone()
-    config = db.loads(row["source_config"], {}) | (db.loads(board["extra"], {}) if board else {})
+        board = conn.execute(
+            "SELECT * FROM companies WHERE id = ?", (row["board_id"],)
+        ).fetchone()
+    config = db.loads(row["source_config"], {}) | (
+        db.loads(board["extra"], {}) if board else {}
+    )
     ctx = Context(
         source_id=row["source_id"],
         config=config,
@@ -491,8 +616,16 @@ def fill_detail(conn: sqlite3.Connection, fetcher: Fetcher, sighting_id: int) ->
         deadline=time.time() + 60,
         board=dict(board) if board else None,
     )
-    summary = Summary(row["external_id"], row["url"], row["title"], row["company_raw"], row["location_raw"],
-                      row["posted_at"], None, db.loads(row["source_fields"], {}))
+    summary = Summary(
+        row["external_id"],
+        row["url"],
+        row["title"],
+        row["company_raw"],
+        row["location_raw"],
+        row["posted_at"],
+        None,
+        db.loads(row["source_fields"], {}),
+    )
     detail = detail_loader(collectors.get(row["collector"]), config)
     try:
         filled = detail.fetch_detail(ctx, summary)
@@ -501,6 +634,12 @@ def fill_detail(conn: sqlite3.Connection, fetcher: Fetcher, sighting_id: int) ->
     description = filled.description or ""
     conn.execute(
         "UPDATE sightings SET description = ?, desc_hash = ?, source_fields = ? WHERE id = ?",
-        (description, hashlib.sha256(description.encode("utf-8")).hexdigest() if description else None,
-         db.dumps({k: v for k, v in filled.fields.items() if v not in (None, "")}), sighting_id),
+        (
+            description,
+            hashlib.sha256(description.encode("utf-8")).hexdigest()
+            if description
+            else None,
+            db.dumps({k: v for k, v in filled.fields.items() if v not in (None, "")}),
+            sighting_id,
+        ),
     )

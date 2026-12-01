@@ -36,8 +36,12 @@ class Summary:
     location: str = ""
     posted_at: str | None = None  # ISO 8601
     description: str | None = None  # HTML or plain text
-    fields: dict[str, Any] = field(default_factory=dict)  # the source's structured fields
-    from_link: bool = False  # only a link from a list page: title and location are not reliable yet
+    fields: dict[str, Any] = field(
+        default_factory=dict
+    )  # the source's structured fields
+    from_link: bool = (
+        False  # only a link from a list page: title and location are not reliable yet
+    )
 
 
 @dataclass
@@ -50,9 +54,13 @@ class Listing:
 @dataclass
 class Context:
     source_id: str
-    config: dict[str, Any]  # the source's config; for a board, the board's extra merged in
+    config: dict[
+        str, Any
+    ]  # the source's config; for a board, the board's extra merged in
     fetcher: Fetcher
-    known: Callable[[Iterable[str]], set[str]]  # which of these external ids are already stored
+    known: Callable[
+        [Iterable[str]], set[str]
+    ]  # which of these external ids are already stored
     deadline: float  # time.time() after which no new page is started
     board: dict[str, Any] | None = None  # the companies row, for hiring-system boards
 
@@ -76,7 +84,18 @@ _MODULES = {
     "browser": "browser",
 }
 RUNNABLE = frozenset(_MODULES)
-BOARD_COLLECTORS = frozenset({"greenhouse", "lever", "ashby", "workable", "smartrecruiters", "workday", "hrmos", "talentio"})
+BOARD_COLLECTORS = frozenset(
+    {
+        "greenhouse",
+        "lever",
+        "ashby",
+        "workable",
+        "smartrecruiters",
+        "workday",
+        "hrmos",
+        "talentio",
+    }
+)
 
 
 def get(collector: str) -> ModuleType:

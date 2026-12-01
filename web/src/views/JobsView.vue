@@ -1,10 +1,16 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref, shallowRef, watch } from "vue";
-import { type LocationQuery, RouterLink, useRoute, useRouter } from "vue-router";
+import {
+  type LocationQuery,
+  RouterLink,
+  useRoute,
+  useRouter,
+} from "vue-router";
 import { announce } from "../announce";
 import { api, type JobList, type JobsQuery } from "../api/client";
 import type { Undo } from "../cardButtons";
 import CardButtons from "../components/CardButtons.vue";
+import CopyLinks from "../components/CopyLinks.vue";
 import FilterBar from "../components/FilterBar.vue";
 import JobTile from "../components/JobTile.vue";
 import UndoBar from "../components/UndoBar.vue";
@@ -29,12 +35,18 @@ const SORTS = [
   { key: "score", label: "Best first" },
   { key: "changed", label: "Recently changed" },
 ] as const;
-const sort = computed(() => (route.query.sort === "changed" ? "changed" : "score"));
+const sort = computed(() =>
+  route.query.sort === "changed" ? "changed" : "score",
+);
 const sortBy = (key: (typeof SORTS)[number]["key"]) =>
-  router.replace({ query: { ...route.query, sort: key === "score" ? undefined : key } });
+  router.replace({
+    query: { ...route.query, sort: key === "score" ? undefined : key },
+  });
 
 const fetchJobs = (after?: string) =>
-  api.GET("/jobs", { params: { query: { ...(route.query as JobsQuery), after } } });
+  api.GET("/jobs", {
+    params: { query: { ...(route.query as JobsQuery), after } },
+  });
 
 async function load() {
   try {
@@ -61,15 +73,19 @@ function remembered(): LocationQuery {
 }
 
 const saved = Object.keys(route.query).length ? {} : remembered();
-if (Object.keys(saved).length) router.replace({ query: saved }); // the watch below loads it
+if (Object.keys(saved).length)
+  router.replace({ query: saved }); // the watch below loads it
 else {
   remember();
   load();
 }
-watch(() => route.query, () => {
-  remember();
-  load();
-});
+watch(
+  () => route.query,
+  () => {
+    remember();
+    load();
+  },
+);
 
 // The last change made from a card, for the undo bar; a change without an undo (Restore) clears it.
 const undo = shallowRef<Undo | null>(null);
@@ -90,12 +106,15 @@ async function poll() {
     const shown = sort.value === "score" ? list.value : null;
     const { data } = shown ? await fetchJobs(shown.now) : { data: undefined };
     if (shown && data) {
-      const arrived = data.jobs.filter((job) => !shown.jobs.some((other) => other.id === job.id));
+      const arrived = data.jobs.filter(
+        (job) => !shown.jobs.some((other) => other.id === job.id),
+      );
       shown.jobs = insertByScore(shown.jobs, arrived);
       shown.total += arrived.length;
       shown.now = data.now;
       for (const job of arrived) fresh.value.add(job.id);
-      if (arrived.length) announce(`${arrived.length} new job${arrived.length === 1 ? "" : "s"}`);
+      if (arrived.length)
+        announce(`${arrived.length} new job${arrived.length === 1 ? "" : "s"}`);
     }
   } catch {
     // The server is down or restarting; the next check tries again.
@@ -104,21 +123,6 @@ async function poll() {
 }
 timer = window.setTimeout(poll, POLL_MS);
 onUnmounted(() => window.clearTimeout(timer));
-
-// The first three postings' links, one per line, to paste somewhere in one go.
-const TOP_LINKS = 3;
-const copiedTop = ref(false);
-async function copyTopLinks() {
-  const urls = (list.value?.jobs ?? []).slice(0, TOP_LINKS).map((job) => job.url);
-  try {
-    await navigator.clipboard.writeText(urls.join("\n"));
-    copiedTop.value = true;
-    announce(`Copied ${urls.length} ${urls.length === 1 ? "link" : "links"}`);
-    setTimeout(() => (copiedTop.value = false), 1500);
-  } catch {
-    announce("Could not copy the links");
-  }
-}
 
 const withoutSkill = () => {
   const { skill: _, ...rest } = route.query;
@@ -132,7 +136,12 @@ const withoutSkill = () => {
   <div class="jobs-layout">
     <aside class="filter-rail" aria-label="Filters">
       <FilterBar v-if="list" :filters="list.filters" />
-      <RouterLink v-if="route.query.skill" class="chip" :to="withoutSkill()" :aria-label="`Stop filtering by ${route.query.skill}`">
+      <RouterLink
+        v-if="route.query.skill"
+        class="chip"
+        :to="withoutSkill()"
+        :aria-label="`Stop filtering by ${route.query.skill}`"
+      >
         Skill: {{ route.query.skill }} ×
       </RouterLink>
     </aside>
@@ -142,7 +151,10 @@ const withoutSkill = () => {
         <h1>
           Jobs
           <span v-if="list" class="count">
-            {{ list.total }}<template v-if="list.jobs.length < list.total">, best {{ list.jobs.length }} shown</template>
+            {{ list.total
+            }}<template v-if="list.jobs.length < list.total"
+              >, best {{ list.jobs.length }} shown</template
+            >
           </span>
         </h1>
         <div class="results-actions">
@@ -153,25 +165,40 @@ const withoutSkill = () => {
               type="button"
               :aria-pressed="sort === option.key"
               @click="sortBy(option.key)"
-            >{{ option.label }}</button>
+            >
+              {{ option.label }}
+            </button>
           </div>
-          <button type="button" :disabled="!list?.jobs.length" @click="copyTopLinks">
-            {{ copiedTop ? "Copied" : `Copy top ${TOP_LINKS} links` }}
-          </button>
+          <CopyLinks :urls="list?.jobs.map((job) => job.url) ?? []" />
         </div>
       </header>
 
-      <p v-if="failed" class="empty">The server did not answer. Is jobfinder serve running?</p>
+      <p v-if="failed" class="empty">
+        The server did not answer. Is jobfinder serve running?
+      </p>
       <template v-else-if="list">
         <p v-if="!list.jobs.length" class="empty">No jobs match the filters.</p>
-        <JobTile v-for="job in list.jobs" :key="job.id" :job="job" :fresh="fresh.has(job.id)" @changed="changed">
+        <JobTile
+          v-for="job in list.jobs"
+          :key="job.id"
+          :job="job"
+          :fresh="fresh.has(job.id)"
+          @changed="changed"
+        >
           <p v-if="job.removal_rule" class="removal">
-            Removed: <strong>{{ job.removal_rule }}</strong><template v-if="job.removal_quote">: “{{ job.removal_quote }}”</template>
+            Removed: <strong>{{ job.removal_rule }}</strong
+            ><template v-if="job.removal_quote"
+              >: “{{ job.removal_quote }}”</template
+            >
           </p>
           <p v-if="job.status !== 'none'" class="status-line">
-            <strong>{{ statusName(job.status) }}</strong> since {{ job.status_at?.slice(0, 10) }}
+            <strong>{{ statusName(job.status) }}</strong> since
+            {{ job.status_at?.slice(0, 10) }}
             <template v-if="job.follow_up_on">
-              · follow up <span :class="{ due: job.follow_up_on <= today }">{{ job.follow_up_on }}</span>
+              · follow up
+              <span :class="{ due: job.follow_up_on <= today }">{{
+                job.follow_up_on
+              }}</span>
             </template>
           </p>
           <div class="actions">

@@ -15,12 +15,24 @@ from jobfinder.text import to_text
 
 # Tables shown on the Data page, most useful first.
 TABLES = (
-    "jobs", "sightings", "sources", "companies", "dupe_pairs", "packets",
-    "fetch_log", "llm_log", "runs", "activity", "settings", "company_aliases",
+    "jobs",
+    "sightings",
+    "sources",
+    "companies",
+    "dupe_pairs",
+    "packets",
+    "fetch_log",
+    "llm_log",
+    "runs",
+    "activity",
+    "settings",
+    "company_aliases",
 )
 PAGE_SIZE = 50
 CELL_CHARS = 120
-STALE_AFTER = timedelta(minutes=30)  # a worker note this old, from a live process, means it is stuck
+STALE_AFTER = timedelta(
+    minutes=30
+)  # a worker note this old, from a live process, means it is stuck
 LOG_TAIL_BYTES = 64 * 1024
 
 
@@ -28,10 +40,15 @@ LOG_TAIL_BYTES = 64 * 1024
 
 
 def table_counts(conn: sqlite3.Connection) -> dict[str, int]:
-    return {name: conn.execute(f"SELECT COUNT(*) FROM {name}").fetchone()[0] for name in TABLES}
+    return {
+        name: conn.execute(f"SELECT COUNT(*) FROM {name}").fetchone()[0]
+        for name in TABLES
+    }
 
 
-def table_page(conn: sqlite3.Connection, table: str, query: str, page: int) -> dict[str, Any]:
+def table_page(
+    conn: sqlite3.Connection, table: str, query: str, page: int
+) -> dict[str, Any]:
     """One page of a table, newest rows first, optionally filtered by text in any column."""
     if table not in TABLES:  # the name goes into SQL, so only known tables are allowed
         raise KeyError(table)
@@ -84,7 +101,8 @@ def job_detail(conn: sqlite3.Connection, job_id: int) -> dict[str, Any] | None:
         "primary": primary,
         "description": to_text(primary["description"]) if primary else "",
         "model_calls": conn.execute(
-            "SELECT kind, seconds, ok, at, error FROM llm_log WHERE job_id = ? ORDER BY id", (job_id,)
+            "SELECT kind, seconds, ok, at, error FROM llm_log WHERE job_id = ? ORDER BY id",
+            (job_id,),
         ).fetchall(),
         "pairs": conn.execute(
             "SELECT * FROM dupe_pairs WHERE job_a = ? OR job_b = ?", (job_id, job_id)
@@ -100,25 +118,46 @@ SKILL_SCOPES = {
     "kept": "stage IN ('kept', 'japanese')",
     "all": "facts IS NOT NULL AND facts != '{}'",
 }
-_NOT_JAPANESE = "NOT COALESCE(japanese_override, json_extract(facts, '$.japanese') IS 'required')"
+_NOT_JAPANESE = (
+    "NOT COALESCE(japanese_override, json_extract(facts, '$.japanese') IS 'required')"
+)
 
 
 def _skill_jobs(scope: str, japanese: bool) -> str:
     """The WHERE clause for a scope's jobs, with or without the ones that require Japanese."""
-    return SKILL_SCOPES[scope] if japanese else f"{SKILL_SCOPES[scope]} AND {_NOT_JAPANESE}"
+    return (
+        SKILL_SCOPES[scope]
+        if japanese
+        else f"{SKILL_SCOPES[scope]} AND {_NOT_JAPANESE}"
+    )
 
 
 def skill_stats(
-    conn: sqlite3.Connection, profile: Profile, scope: str = "kept", *, japanese: bool = False
+    conn: sqlite3.Connection,
+    profile: Profile,
+    scope: str = "kept",
+    *,
+    japanese: bool = False,
 ) -> dict[str, Any]:
     """Every skill named across the scope's jobs, most common first, spellings merged ("JS" = "JavaScript")."""
-    jobs = conn.execute(f"SELECT id, facts, score FROM jobs WHERE {_skill_jobs(scope, japanese)}").fetchall()
+    jobs = conn.execute(
+        f"SELECT id, facts, score FROM jobs WHERE {_skill_jobs(scope, japanese)}"
+    ).fetchall()
     stats: dict[str, dict[str, Any]] = {}
     for job in jobs:
         facts = db.loads(job["facts"], {}) or {}
         main = canonical_skill(facts.get("primary_language") or "")
         for key in {canonical_skill(s) for s in facts.get("stack") or [] if s.strip()}:
-            entry = stats.setdefault(key, {"key": key, "spellings": Counter(), "jobs": 0, "main": 0, "scores": []})
+            entry = stats.setdefault(
+                key,
+                {
+                    "key": key,
+                    "spellings": Counter(),
+                    "jobs": 0,
+                    "main": 0,
+                    "scores": [],
+                },
+            )
             entry["jobs"] += 1
             entry["main"] += key == main
             if job["score"] is not None:
@@ -130,15 +169,17 @@ def skill_stats(
     rows = []
     for entry in stats.values():
         scores = entry["scores"]
-        rows.append({
-            "key": entry["key"],
-            "name": entry["spellings"].most_common(1)[0][0],
-            "jobs": entry["jobs"],
-            "share": entry["jobs"] / len(jobs) if jobs else 0.0,
-            "main": entry["main"],
-            "level": skill_level(entry["key"], profile),
-            "avg_score": sum(scores) / len(scores) if scores else None,
-        })
+        rows.append(
+            {
+                "key": entry["key"],
+                "name": entry["spellings"].most_common(1)[0][0],
+                "jobs": entry["jobs"],
+                "share": entry["jobs"] / len(jobs) if jobs else 0.0,
+                "main": entry["main"],
+                "level": skill_level(entry["key"], profile),
+                "avg_score": sum(scores) / len(scores) if scores else None,
+            }
+        )
     rows.sort(key=lambda r: (-r["jobs"], r["name"].lower()))
     return {"skills": rows, "job_count": len(jobs)}
 
@@ -147,7 +188,11 @@ def unseen_skills(profile: Profile, stats: dict[str, Any]) -> list[tuple[str, in
     """Skills in the profile that none of skill_stats' jobs name, strongest first."""
     seen = {s["key"] for s in stats["skills"]}
     return sorted(
-        ((name, level) for name, level in profile.skills.items() if canonical_skill(name) not in seen),
+        (
+            (name, level)
+            for name, level in profile.skills.items()
+            if canonical_skill(name) not in seen
+        ),
         key=lambda item: (-item[1], item[0]),
     )
 
@@ -155,8 +200,14 @@ def unseen_skills(profile: Profile, stats: dict[str, Any]) -> list[tuple[str, in
 def distinct_skill_count(conn: sqlite3.Connection) -> int:
     """How many different skills the kept jobs name, for the Skills tab. Japanese jobs left out."""
     keys = set()
-    for row in conn.execute(f"SELECT facts FROM jobs WHERE {_skill_jobs('kept', False)}"):
-        keys |= {canonical_skill(s) for s in (db.loads(row["facts"], {}) or {}).get("stack") or [] if s.strip()}
+    for row in conn.execute(
+        f"SELECT facts FROM jobs WHERE {_skill_jobs('kept', False)}"
+    ):
+        keys |= {
+            canonical_skill(s)
+            for s in (db.loads(row["facts"], {}) or {}).get("stack") or []
+            if s.strip()
+        }
     return len(keys)
 
 
@@ -165,7 +216,11 @@ def job_ids_with_skill(conn: sqlite3.Connection, key: str) -> list[int]:
     return [
         row["id"]
         for row in conn.execute("SELECT id, facts FROM jobs WHERE facts IS NOT NULL")
-        if key in {canonical_skill(s) for s in (db.loads(row["facts"], {}) or {}).get("stack") or []}
+        if key
+        in {
+            canonical_skill(s)
+            for s in (db.loads(row["facts"], {}) or {}).get("stack") or []
+        }
     ]
 
 
@@ -175,8 +230,11 @@ def job_ids_with_skill(conn: sqlite3.Connection, key: str) -> list[int]:
 def activity_snapshot(conn: sqlite3.Connection, log_path: Path) -> dict[str, Any]:
     now = datetime.now(UTC)
     # A killed process never clears its notes; those are left out. A note without a pid predates the column.
-    rows = [row for row in conn.execute("SELECT * FROM activity ORDER BY worker")
-            if row["pid"] is None or processes.alive(row["pid"])]
+    rows = [
+        row
+        for row in conn.execute("SELECT * FROM activity ORDER BY worker")
+        if row["pid"] is None or processes.alive(row["pid"])
+    ]
     ages = {row["worker"]: now - datetime.fromisoformat(row["since"]) for row in rows}
     # A worker note changes with every task, so its age shows whether it is alive. A run note
     # ("run:process") is written once at the start, so a long run is alive while any worker reports.
@@ -187,10 +245,19 @@ def activity_snapshot(conn: sqlite3.Connection, log_path: Path) -> dict[str, Any
         age = ages[row["worker"]]
         is_run = row["worker"].startswith("run:")
         stale = age > STALE_AFTER and (workers_quiet if is_run else True)
-        running.append({"worker": row["worker"], "doing": row["doing"], "age": _duration(age), "stale": stale})
+        running.append(
+            {
+                "worker": row["worker"],
+                "doing": row["doing"],
+                "age": _duration(age),
+                "stale": stale,
+            }
+        )
 
     hour_ago = (now - timedelta(hours=1)).isoformat(timespec="seconds")
-    queue = conn.execute("SELECT COUNT(*) FROM jobs WHERE stage = 'queued'").fetchone()[0]
+    queue = conn.execute("SELECT COUNT(*) FROM jobs WHERE stage = 'queued'").fetchone()[
+        0
+    ]
     per_job = conn.execute(
         "SELECT AVG(seconds) FROM (SELECT seconds FROM llm_log WHERE kind = 'extract' AND ok = 1 "
         "ORDER BY id DESC LIMIT 20)"
@@ -198,13 +265,16 @@ def activity_snapshot(conn: sqlite3.Connection, log_path: Path) -> dict[str, Any
     progress = {
         "queue": queue,
         "extracted_last_hour": conn.execute(
-            "SELECT COUNT(*) FROM llm_log WHERE kind = 'extract' AND ok = 1 AND at >= ?", (hour_ago,)
+            "SELECT COUNT(*) FROM llm_log WHERE kind = 'extract' AND ok = 1 AND at >= ?",
+            (hour_ago,),
         ).fetchone()[0],
         "requests_last_hour": conn.execute(
             "SELECT COUNT(*) FROM fetch_log WHERE at >= ?", (hour_ago,)
         ).fetchone()[0],
         "seconds_per_job": per_job,
-        "time_to_clear": _duration(timedelta(seconds=queue * per_job)) if per_job and queue else None,
+        "time_to_clear": _duration(timedelta(seconds=queue * per_job))
+        if per_job and queue
+        else None,
     }
 
     feed = conn.execute(
@@ -221,7 +291,12 @@ def activity_snapshot(conn: sqlite3.Connection, log_path: Path) -> dict[str, Any
         ORDER BY at DESC LIMIT 60
         """
     ).fetchall()
-    return {"running": running, "progress": progress, "feed": feed, "log": _log_tail(log_path)}
+    return {
+        "running": running,
+        "progress": progress,
+        "feed": feed,
+        "log": _log_tail(log_path),
+    }
 
 
 def _duration(delta: timedelta) -> str:

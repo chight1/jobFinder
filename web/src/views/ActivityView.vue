@@ -34,14 +34,23 @@ const zone = browserZone();
     <span class="meta">updates every 5 seconds</span>
   </header>
 
-  <p v-if="failed && !activity" class="empty">The server did not answer. Is jobfinder serve running?</p>
+  <p v-if="failed && !activity" class="empty">
+    The server did not answer. Is jobfinder serve running?
+  </p>
   <template v-if="activity">
     <section>
       <h2>Running now</h2>
       <ul v-if="activity.running.length" class="plain">
-        <li v-for="item in activity.running" :key="item.worker" :class="{ flag: item.stale }">
-          <strong>{{ item.worker }}</strong>: {{ item.doing }} · {{ item.age }}
-          <template v-if="item.stale"> · no update in a long time; it may be stuck</template>
+        <li
+          v-for="item in activity.running"
+          :key="item.worker"
+          :class="{ flag: item.stale }"
+        >
+          <strong>{{ item.worker }}</strong
+          >: {{ item.doing }} · {{ item.age }}
+          <template v-if="item.stale">
+            · no update in a long time; it may be stuck</template
+          >
         </li>
       </ul>
       <p v-else class="empty">Nothing is running.</p>
@@ -50,15 +59,17 @@ const zone = browserZone();
     <section>
       <h2>Progress</h2>
       <p>
-        {{ activity.progress.queue }} jobs waiting for the model
-        · {{ activity.progress.extracted_last_hour }} extracted in the last hour
+        {{ activity.progress.queue }} jobs waiting for the model ·
+        {{ activity.progress.extracted_last_hour }} extracted in the last hour
         <template v-if="activity.progress.seconds_per_job">
           · {{ Math.round(activity.progress.seconds_per_job) }} s per job
         </template>
         <template v-if="activity.progress.time_to_clear">
-          · about {{ activity.progress.time_to_clear }} of model time to clear the queue
+          · about {{ activity.progress.time_to_clear }} of model time to clear
+          the queue
         </template>
-        · {{ activity.progress.requests_last_hour }} web requests in the last hour
+        · {{ activity.progress.requests_last_hour }} web requests in the last
+        hour
       </p>
     </section>
 
@@ -77,14 +88,21 @@ const zone = browserZone();
             </tr>
           </thead>
           <tbody>
-            <tr v-for="(event, i) in activity.feed" :key="i" :class="{ flagged: event.bad }">
+            <tr
+              v-for="(event, i) in activity.feed"
+              :key="i"
+              :class="{ flagged: event.bad }"
+            >
               <td>{{ clockTime(event.at, zone) }}</td>
               <td>{{ event.kind }}</td>
               <td>{{ event.who }}</td>
               <td>{{ event.what }}</td>
               <td>{{ (event.seconds ?? 0).toFixed(1) }}</td>
               <td class="detail">
-                <RouterLink v-if="event.kind === 'model' && event.detail" :to="`/jobs/${jobId(event.detail)}`">
+                <RouterLink
+                  v-if="event.kind === 'model' && event.detail"
+                  :to="`/jobs/${jobId(event.detail)}`"
+                >
                   {{ event.detail }}
                 </RouterLink>
                 <template v-else>{{ event.detail }}</template>
@@ -99,7 +117,9 @@ const zone = browserZone();
 
     <section>
       <h2>Log</h2>
-      <pre v-if="activity.log.length" class="packet log">{{ activity.log.join("\n") }}</pre>
+      <pre v-if="activity.log.length" class="packet log">{{
+        activity.log.join("\n")
+      }}</pre>
       <p v-else class="empty">The log is empty.</p>
     </section>
   </template>

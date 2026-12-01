@@ -8,10 +8,22 @@ from jobfinder import dedupe
 @pytest.mark.parametrize(
     ("url", "canonical"),
     [
-        ("HTTP://Jobs.Lever.co/acme/123/?utm_source=x&lever-source=y&a=1#apply", "https://jobs.lever.co/acme/123?a=1"),
-        ("https://boards.greenhouse.io/acme/jobs/9?gh_src=abc", "https://boards.greenhouse.io/acme/jobs/9"),
-        ("https://example.com/jobs/1/?ref=hn&source=x&utm_medium=y", "https://example.com/jobs/1"),
-        ("https://example.com/Jobs/ABC", "https://example.com/Jobs/ABC"),  # path case is kept
+        (
+            "HTTP://Jobs.Lever.co/acme/123/?utm_source=x&lever-source=y&a=1#apply",
+            "https://jobs.lever.co/acme/123?a=1",
+        ),
+        (
+            "https://boards.greenhouse.io/acme/jobs/9?gh_src=abc",
+            "https://boards.greenhouse.io/acme/jobs/9",
+        ),
+        (
+            "https://example.com/jobs/1/?ref=hn&source=x&utm_medium=y",
+            "https://example.com/jobs/1",
+        ),
+        (
+            "https://example.com/Jobs/ABC",
+            "https://example.com/Jobs/ABC",
+        ),  # path case is kept
     ],
 )
 def test_canonical_url(url, canonical):
@@ -35,7 +47,10 @@ def test_company_norm(raw, norm):
 
 
 def test_company_alias():
-    assert dedupe.company_norm("Woven Planet", {"woven planet": "woven by toyota"}) == "woven by toyota"
+    assert (
+        dedupe.company_norm("Woven Planet", {"woven planet": "woven by toyota"})
+        == "woven by toyota"
+    )
 
 
 def test_title_norm_drops_brackets_and_places(gaz):
@@ -44,7 +59,9 @@ def test_title_norm_drops_brackets_and_places(gaz):
     assert dedupe.title_norm("Senior Backend Engineer - Tokyo", gaz) == expected
     assert dedupe.title_norm("【Tokyo】Senior  Backend Engineer", gaz) == expected
     assert dedupe.title_norm("Jr Developer", gaz) == "junior developer"
-    assert dedupe.title_norm("C++ Engineer", gaz) != dedupe.title_norm("C# Engineer", gaz)
+    assert dedupe.title_norm("C++ Engineer", gaz) != dedupe.title_norm(
+        "C# Engineer", gaz
+    )
     assert dedupe.title_norm("Engineer, Level 2", gaz) == "engineer level 2"
 
 
@@ -67,16 +84,25 @@ BODY = " ".join(f"word{i}" for i in range(200))
 
 
 def test_fuzzy_merge_borderline_different():
-    verdict, title_sim, desc_sim = dedupe.fuzzy_verdict("senior backend engineer", BODY,
-                                                        "senior backend engineer", BODY)
+    verdict, title_sim, desc_sim = dedupe.fuzzy_verdict(
+        "senior backend engineer", BODY, "senior backend engineer", BODY
+    )
     assert verdict == "merge" and title_sim == 1.0 and desc_sim == 1.0
 
     # 156 shared shingles of 216 in all: about 0.72
-    half = " ".join(f"word{i}" for i in range(160)) + " " + " ".join(f"other{i}" for i in range(20))
-    verdict, _, desc_sim = dedupe.fuzzy_verdict("backend engineer", BODY, "backend engineer", half)
+    half = (
+        " ".join(f"word{i}" for i in range(160))
+        + " "
+        + " ".join(f"other{i}" for i in range(20))
+    )
+    verdict, _, desc_sim = dedupe.fuzzy_verdict(
+        "backend engineer", BODY, "backend engineer", half
+    )
     assert 0.5 <= desc_sim < 0.8 and verdict == "borderline"
 
-    verdict, _, _ = dedupe.fuzzy_verdict("backend engineer", BODY, "designer", "something else entirely here")
+    verdict, _, _ = dedupe.fuzzy_verdict(
+        "backend engineer", BODY, "designer", "something else entirely here"
+    )
     assert verdict == "different"
 
 

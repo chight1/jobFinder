@@ -10,13 +10,19 @@ defineProps<{ filters: FilterState[] }>();
 const route = useRoute();
 const router = useRouter();
 
-const flip = (filter: FilterState, option: string) => router.replace({ query: toggled(filter, option, route.query) });
+const flip = (filter: FilterState, option: string) =>
+  router.replace({ query: toggled(filter, option, route.query) });
 </script>
 
 <template>
   <div class="filters">
     <template v-for="filter in filters" :key="filter.key">
-      <div v-if="filter.look === 'dots'" class="rate" role="group" :aria-label="`${filter.label} filter`">
+      <div
+        v-if="filter.look === 'dots'"
+        class="rate"
+        role="group"
+        :aria-label="`${filter.label} filter`"
+      >
         <button
           v-for="option in filter.options"
           :key="option.key"

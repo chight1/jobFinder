@@ -42,7 +42,9 @@ class Filter:
 
 
 # The model's answer, unless the job was moved by hand. 0 for a job without facts.
-NEEDS_JAPANESE = "COALESCE(j.japanese_override, json_extract(j.facts, '$.japanese') = 'required', 0)"
+NEEDS_JAPANESE = (
+    "COALESCE(j.japanese_override, json_extract(j.facts, '$.japanese') = 'required', 0)"
+)
 REMOVED = "j.stage IN ('removed', 'code_removed')"
 
 # In the order a job's life goes. The API's Status literal must name the same ones (a test checks).
@@ -59,10 +61,22 @@ STATUS_LABELS = {
 
 def _removal_options(conn: sqlite3.Connection) -> tuple[Option, ...]:
     """Kept jobs, and one option per rule that has removed any."""
-    rules = [r[0] for r in conn.execute(
-        f"SELECT DISTINCT removal_rule FROM jobs j WHERE {REMOVED} AND removal_rule IS NOT NULL ORDER BY 1")]
+    rules = [
+        r[0]
+        for r in conn.execute(
+            f"SELECT DISTINCT removal_rule FROM jobs j WHERE {REMOVED} AND removal_rule IS NOT NULL ORDER BY 1"
+        )
+    ]
     kept = Option("kept", "Kept", "j.stage IN ('kept', 'japanese', 'extract_failed')")
-    return (kept, *(Option(rule, rule, f"{REMOVED} AND j.removal_rule = ?", (rule,), default=False) for rule in rules))
+    return (
+        kept,
+        *(
+            Option(
+                rule, rule, f"{REMOVED} AND j.removal_rule = ?", (rule,), default=False
+            )
+            for rule in rules
+        ),
+    )
 
 
 def _source_options(conn: sqlite3.Connection) -> tuple[Option, ...]:
@@ -72,31 +86,52 @@ def _source_options(conn: sqlite3.Connection) -> tuple[Option, ...]:
         "SELECT DISTINCT src.id, src.name FROM sightings s JOIN sources src ON src.id = s.source_id ORDER BY src.name"
     ).fetchall()
     return tuple(
-        Option(row[0], row[1], "EXISTS (SELECT 1 FROM sightings s WHERE s.job_id = j.id AND s.source_id = ?)", (row[0],))
+        Option(
+            row[0],
+            row[1],
+            "EXISTS (SELECT 1 FROM sightings s WHERE s.job_id = j.id AND s.source_id = ?)",
+            (row[0],),
+        )
         for row in sources
     )
 
 
 FILTERS: tuple[Filter, ...] = (
-    Filter("rating", "Rating", (
-        Option("green", "Green", "j.rating = 'green'"),
-        Option("yellow", "Yellow", "j.rating = 'yellow'"),
-        Option("red", "Red", "j.rating = 'red'"),
-        Option("grey", "Not rated", "j.rating IS NULL"),
-    ), look="dots"),
-    Filter("japanese", "Japanese", (
-        Option("japanese", "Japanese", f"{NEEDS_JAPANESE} = 1", default=False),
-        Option("not_japanese", "Not Japanese", f"{NEEDS_JAPANESE} = 0"),
-    )),
-    Filter("status", "Status", tuple(
-        Option(key, label, "j.status = ?", (key,), default=key == "none") for key, label in STATUS_LABELS.items()
-    )),
+    Filter(
+        "rating",
+        "Rating",
+        (
+            Option("green", "Green", "j.rating = 'green'"),
+            Option("yellow", "Yellow", "j.rating = 'yellow'"),
+            Option("red", "Red", "j.rating = 'red'"),
+            Option("grey", "Not rated", "j.rating IS NULL"),
+        ),
+        look="dots",
+    ),
+    Filter(
+        "japanese",
+        "Japanese",
+        (
+            Option("japanese", "Japanese", f"{NEEDS_JAPANESE} = 1", default=False),
+            Option("not_japanese", "Not Japanese", f"{NEEDS_JAPANESE} = 0"),
+        ),
+    ),
+    Filter(
+        "status",
+        "Status",
+        tuple(
+            Option(key, label, "j.status = ?", (key,), default=key == "none")
+            for key, label in STATUS_LABELS.items()
+        ),
+    ),
     Filter("removed", "Removed", _removal_options),
     Filter("source", "Source", _source_options),
 )
 
 # The query parameters, one list per filter: None when the query leaves the filter out.
-FilterQuery = create_model("FilterQuery", **{f.key: (list[str] | None, None) for f in FILTERS})
+FilterQuery = create_model(
+    "FilterQuery", **{f.key: (list[str] | None, None) for f in FILTERS}
+)
 
 
 class OptionState(BaseModel):
@@ -112,7 +147,9 @@ class FilterState(BaseModel):
     options: list[OptionState]
 
 
-def apply(conn: sqlite3.Connection, query: BaseModel) -> tuple[str, list[Any], list[FilterState]]:
+def apply(
+    conn: sqlite3.Connection, query: BaseModel
+) -> tuple[str, list[Any], list[FilterState]]:
     """The WHERE clause and parameters for the filters in the query, and each filter's options with
     which are on, for the filter bar."""
     clauses: list[str] = []
@@ -122,8 +159,18 @@ def apply(conn: sqlite3.Connection, query: BaseModel) -> tuple[str, list[Any], l
         chosen = getattr(query, f.key)
         options = f.options_now(conn)
         on = [o for o in options if (o.default if chosen is None else o.key in chosen)]
-        clauses.append("(" + " OR ".join(f"({o.where})" for o in on) + ")" if on else "0")
+        clauses.append(
+            "(" + " OR ".join(f"({o.where})" for o in on) + ")" if on else "0"
+        )
         params += [p for o in on for p in o.params]
-        states.append(FilterState(key=f.key, label=f.label, look=f.look,
-                                  options=[OptionState(key=o.key, label=o.label, on=o in on) for o in options]))
+        states.append(
+            FilterState(
+                key=f.key,
+                label=f.label,
+                look=f.look,
+                options=[
+                    OptionState(key=o.key, label=o.label, on=o in on) for o in options
+                ],
+            )
+        )
     return " AND ".join(clauses), params, states

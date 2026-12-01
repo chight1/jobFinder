@@ -31,11 +31,20 @@ Kind = Literal["html", "api"]
 
 # A challenge page is small and says so. Large pages are skipped because ordinary job
 # pages often load a captcha script for their apply form.
-_CHALLENGE_MARKERS = ("just a moment", "cf-chl-", "attention required", "verify you are human", "captcha")
+_CHALLENGE_MARKERS = (
+    "just a moment",
+    "cf-chl-",
+    "attention required",
+    "verify you are human",
+    "captcha",
+)
 _CHALLENGE_MAX_CHARS = 50_000
 _MAX_RETRY_AFTER_S = 300.0  # a site asking for a longer wait is treated as a block
 _RETRYABLE = (429, 502, 503, 504)
-_PUSHBACK = (429, 503)  # the site asking for fewer requests: still refused after the retries, that is a block
+_PUSHBACK = (
+    429,
+    503,
+)  # the site asking for fewer requests: still refused after the retries, that is a block
 _RETURNED = (404, 410)  # callers need these: a dead board, a closed posting
 
 
@@ -82,7 +91,9 @@ class _Site:
 
 
 class Fetcher:
-    def __init__(self, cfg: Config, *, run_started: datetime, dry_run: bool = False) -> None:
+    def __init__(
+        self, cfg: Config, *, run_started: datetime, dry_run: bool = False
+    ) -> None:
         self._cfg = cfg.fetch
         self._raw_dir = cfg.raw_dir
         self._db_path = cfg.db_path
@@ -97,7 +108,9 @@ class Fetcher:
         self._caps: dict[str, int | None] = {}
         conn = db.connect(self._db_path)
         try:
-            for row in conn.execute("SELECT id, base_delay_s, min_delay_s, daily_cap FROM sources"):
+            for row in conn.execute(
+                "SELECT id, base_delay_s, min_delay_s, daily_cap FROM sources"
+            ):
                 self._gaps[row["id"]] = row["min_delay_s"] or row["base_delay_s"]
                 self._caps[row["id"]] = row["daily_cap"]
         finally:
@@ -118,10 +131,20 @@ class Fetcher:
     ) -> Page:
         """timeout_s and retries replace config.toml's for this request: a slow server, or a caller that
         does its own waiting."""
-        return self._request(source_id, "GET", url, kind=kind, params=params, headers=headers, timeout_s=timeout_s,
-                             retries=retries)
+        return self._request(
+            source_id,
+            "GET",
+            url,
+            kind=kind,
+            params=params,
+            headers=headers,
+            timeout_s=timeout_s,
+            retries=retries,
+        )
 
-    def post_json(self, source_id: str, url: str, body: Any, *, kind: Kind = "api") -> Page:
+    def post_json(
+        self, source_id: str, url: str, body: Any, *, kind: Kind = "api"
+    ) -> Page:
         return self._request(source_id, "POST", url, kind=kind, json_body=body)
 
     def download(self, source_id: str, url: str, dest: Path) -> None:
@@ -149,7 +172,9 @@ class Fetcher:
             raise FetchError(f"download of {url} failed: {error or status}")
 
     @contextmanager
-    def slot(self, source_id: str, url: str, *, kind: Kind = "html") -> Iterator[dict[str, Any]]:
+    def slot(
+        self, source_id: str, url: str, *, kind: Kind = "html"
+    ) -> Iterator[dict[str, Any]]:
         """Take the site's turn for a request made elsewhere (the headless browser).
 
         The caller fills record["status"] and record["bytes"]; the request is logged
@@ -167,7 +192,14 @@ class Fetcher:
                 record["error"] = repr(exc)
                 raise
             finally:
-                self._log(source_id, url, record["status"], record["bytes"], started, record["error"])
+                self._log(
+                    source_id,
+                    url,
+                    record["status"],
+                    record["bytes"],
+                    started,
+                    record["error"],
+                )
                 site.next_at = time.monotonic() + self._gap_s(source_id, kind)
 
     @staticmethod
@@ -213,33 +245,57 @@ class Fetcher:
                 self._wait(site)
                 started = time.monotonic()
                 try:
-                    resp = client.request(method, full_url, headers=headers, json=json_body,
-                                          timeout=httpx.USE_CLIENT_DEFAULT if timeout_s is None else timeout_s)
+                    resp = client.request(
+                        method,
+                        full_url,
+                        headers=headers,
+                        json=json_body,
+                        timeout=httpx.USE_CLIENT_DEFAULT
+                        if timeout_s is None
+                        else timeout_s,
+                    )
                 except httpx.TransportError as exc:
                     self._log(source_id, full_url, None, 0, started, repr(exc))
                     site.next_at = time.monotonic() + self._gap_s(source_id, kind)
                     if attempt < retries:
                         time.sleep(float(self._cfg["retry_wait_s"]))
                         continue
-                    raise NetworkError(f"network error after {retries} retries: {exc!r}") from exc
+                    raise NetworkError(
+                        f"network error after {retries} retries: {exc!r}"
+                    ) from exc
 
-                self._log(source_id, full_url, resp.status_code, len(resp.content), started, None)
+                self._log(
+                    source_id,
+                    full_url,
+                    resp.status_code,
+                    len(resp.content),
+                    started,
+                    None,
+                )
                 site.next_at = time.monotonic() + self._gap_s(source_id, kind)
                 status = resp.status_code
 
                 if status in _RETRYABLE:
                     wait = self._retry_after_s(resp)
                     if wait > _MAX_RETRY_AFTER_S:
-                        raise SourceBlocked(f"HTTP {status}, Retry-After {wait:.0f}s", status)
+                        raise SourceBlocked(
+                            f"HTTP {status}, Retry-After {wait:.0f}s", status
+                        )
                     if attempt < retries:
                         time.sleep(wait)
                         continue
                     if status in _PUSHBACK:
-                        raise SourceBlocked(f"HTTP {status} after {retries} retries", status)
-                    raise FetchError(f"HTTP {status} after {retries} retries for {full_url}", status)  # a gateway kept failing
+                        raise SourceBlocked(
+                            f"HTTP {status} after {retries} retries", status
+                        )
+                    raise FetchError(
+                        f"HTTP {status} after {retries} retries for {full_url}", status
+                    )  # a gateway kept failing
                 if status == 403:
                     raise SourceBlocked("HTTP 403", status)
-                if "html" in resp.headers.get("content-type", "") and self.looks_like_challenge(resp.text):
+                if "html" in resp.headers.get(
+                    "content-type", ""
+                ) and self.looks_like_challenge(resp.text):
                     raise SourceBlocked("challenge page")
                 if resp.is_success or status == 304 or status in _RETURNED:
                     page = Page(str(resp.url), status, resp.text, dict(resp.headers))
@@ -300,7 +356,10 @@ class Fetcher:
             client = httpx.Client(
                 follow_redirects=True,
                 timeout=float(self._cfg["timeout_s"]),
-                headers={"User-Agent": self._cfg["user_agent"], "Accept-Language": "en"},
+                headers={
+                    "User-Agent": self._cfg["user_agent"],
+                    "Accept-Language": "en",
+                },
             )
             self._local.client = client
             with self._clients_lock:
@@ -315,7 +374,13 @@ class Fetcher:
         return conn
 
     def _log(
-        self, source_id: str, url: str, status: int | None, nbytes: int, started: float, error: str | None
+        self,
+        source_id: str,
+        url: str,
+        status: int | None,
+        nbytes: int,
+        started: float,
+        error: str | None,
     ) -> None:
         if self._dry_run:
             return
@@ -328,7 +393,9 @@ class Fetcher:
     # --- raw cache --------------------------------------------------------------
 
     def _cache_path(self, source_id: str, method: str, url: str, body: Any) -> Path:
-        key = hashlib.sha256(f"{method} {url} {json.dumps(body, sort_keys=True)}".encode()).hexdigest()
+        key = hashlib.sha256(
+            f"{method} {url} {json.dumps(body, sort_keys=True)}".encode()
+        ).hexdigest()
         return self._raw_dir / source_id / f"{key}.html.gz"
 
     def _cache_read(self, path: Path, url: str) -> Page | None:
@@ -336,7 +403,12 @@ class Fetcher:
         try:
             if path.stat().st_mtime < self._run_started:
                 return None
-            return Page(url, 200, gzip.decompress(path.read_bytes()).decode("utf-8"), from_cache=True)
+            return Page(
+                url,
+                200,
+                gzip.decompress(path.read_bytes()).decode("utf-8"),
+                from_cache=True,
+            )
         except FileNotFoundError:
             return None
 

@@ -20,9 +20,13 @@ test("the browser's zone is used when it gives one", () => {
 
 test("UTC when the browser gives no zone, or one it cannot use", () => {
   const options = vi.spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions");
-  options.mockReturnValue({ timeZone: "" } as Intl.ResolvedDateTimeFormatOptions);
+  options.mockReturnValue({
+    timeZone: "",
+  } as Intl.ResolvedDateTimeFormatOptions);
   expect(browserZone()).toBe("UTC");
-  options.mockReturnValue({ timeZone: "Not/AZone" } as Intl.ResolvedDateTimeFormatOptions);
+  options.mockReturnValue({
+    timeZone: "Not/AZone",
+  } as Intl.ResolvedDateTimeFormatOptions);
   expect(browserZone()).toBe("UTC");
 });
 

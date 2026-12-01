@@ -254,7 +254,9 @@ def loads(text: str | None, default: Any = None) -> Any:
 
 def connect(path: Path) -> sqlite3.Connection:
     """One connection per thread. WAL lets the list page read while the nightly run writes."""
-    conn = sqlite3.connect(path, timeout=30, isolation_level=None, check_same_thread=False)
+    conn = sqlite3.connect(
+        path, timeout=30, isolation_level=None, check_same_thread=False
+    )
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA synchronous=NORMAL")
@@ -276,10 +278,14 @@ def transaction(conn: sqlite3.Connection) -> Iterator[sqlite3.Connection]:
 def migrate(conn: sqlite3.Connection) -> None:
     version = conn.execute("PRAGMA user_version").fetchone()[0]
     for number, script in enumerate(MIGRATIONS[version:], start=version + 1):
-        conn.executescript(f"BEGIN;\n{script}\nPRAGMA user_version = {number};\nCOMMIT;")
+        conn.executescript(
+            f"BEGIN;\n{script}\nPRAGMA user_version = {number};\nCOMMIT;"
+        )
 
 
-def get_setting(conn: sqlite3.Connection, key: str, default: str | None = None) -> str | None:
+def get_setting(
+    conn: sqlite3.Connection, key: str, default: str | None = None
+) -> str | None:
     row = conn.execute("SELECT value FROM settings WHERE key = ?", (key,)).fetchone()
     return row["value"] if row else default
 
@@ -319,6 +325,7 @@ def activity(conn: sqlite3.Connection, worker: str, doing: str) -> Iterator[None
 
 # --- sources.csv -------------------------------------------------------------
 
+
 def sync_sources(conn: sqlite3.Connection, csv_path: Path) -> None:
     """Load sources.csv into the sources table and seed the company boards it names.
 
@@ -356,7 +363,9 @@ def sync_sources(conn: sqlite3.Connection, csv_path: Path) -> None:
                     "link": row["link"],
                     "config": dumps(config),
                     "enabled": int(row["enabled"]),
-                    "base_delay_s": float(row["min_delay_s"]) if row["min_delay_s"] else None,
+                    "base_delay_s": float(row["min_delay_s"])
+                    if row["min_delay_s"]
+                    else None,
                     "daily_cap": int(row["daily_cap"]) if row["daily_cap"] else None,
                 },
             )

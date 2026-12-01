@@ -5,7 +5,14 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Any
 
-from jobfinder.collectors import BoardGone, Context, Listing, PostingGone, Summary, join_place
+from jobfinder.collectors import (
+    BoardGone,
+    Context,
+    Listing,
+    PostingGone,
+    Summary,
+    join_place,
+)
 
 API = "https://api.smartrecruiters.com/v1/companies/{company}/postings"
 PAGE_SIZE = 100
@@ -20,7 +27,9 @@ def list_postings(ctx: Context, cursor: dict | None) -> Listing:
         params: dict[str, Any] = {"limit": PAGE_SIZE, "offset": offset}
         if ctx.config.get("country"):
             params["country"] = ctx.config["country"]
-        page = ctx.fetcher.get(ctx.source_id, API.format(company=company_id), kind="api", params=params)
+        page = ctx.fetcher.get(
+            ctx.source_id, API.format(company=company_id), kind="api", params=params
+        )
         if page.status in (404, 410):
             raise BoardGone(company_id)
         data = page.json()
@@ -30,7 +39,9 @@ def list_postings(ctx: Context, cursor: dict | None) -> Listing:
         if not content or offset >= data.get("totalFound", 0):
             return Listing(summaries, {s.external_id for s in summaries})
         if ctx.out_of_time():
-            return Listing(summaries, {s.external_id for s in summaries}, cursor={"offset": offset})
+            return Listing(
+                summaries, {s.external_id for s in summaries}, cursor={"offset": offset}
+            )
 
 
 def fetch_detail(ctx: Context, summary: Summary) -> Summary:
@@ -49,7 +60,9 @@ def fetch_detail(ctx: Context, summary: Summary) -> Summary:
 
 def _summary(item: dict[str, Any], company_id: str) -> Summary:
     loc = item.get("location") or {}
-    location = loc.get("fullLocation") or join_place(loc.get("city"), loc.get("region"), loc.get("country"))
+    location = loc.get("fullLocation") or join_place(
+        loc.get("city"), loc.get("region"), loc.get("country")
+    )
     if loc.get("remote"):
         location = f"{location}; Remote" if location else "Remote"
     return Summary(

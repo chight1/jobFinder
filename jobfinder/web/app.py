@@ -12,7 +12,9 @@ from jobfinder.web.api import create_api
 
 def create_app(cfg: Config, gazetteer_: Gazetteer | None = None) -> FastAPI:
     """gazetteer_ is for tests; the app otherwise loads GeoNames on first need."""
-    app = FastAPI(title="jobfinder", docs_url=None, redoc_url=None, openapi_url=None)  # the API has its own docs
+    app = FastAPI(
+        title="jobfinder", docs_url=None, redoc_url=None, openapi_url=None
+    )  # the API has its own docs
     gaz: list[Gazetteer] = [gazetteer_] if gazetteer_ else []
 
     def gazetteer() -> Gazetteer:
@@ -32,7 +34,9 @@ def create_app(cfg: Config, gazetteer_: Gazetteer | None = None) -> FastAPI:
             return FileResponse(file)
         index = dist / "index.html"
         if not index.is_file():
-            raise HTTPException(404, "the Vue app is not built yet: npm run build in web/")
+            raise HTTPException(
+                404, "the Vue app is not built yet: npm run build in web/"
+            )
         return FileResponse(index)
 
     return app

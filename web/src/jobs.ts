@@ -28,13 +28,22 @@ export const statusIn =
 
 /** The jobs table narrowed to the jobs asking for one skill; Japanese ones too when asked. From the
  * jobs table itself, its query comes along, so the other filters stay as they are. */
-export const skillLink = (key: string, withJapanese = false, keep: LocationQuery = {}) => ({
+export const skillLink = (
+  key: string,
+  withJapanese = false,
+  keep: LocationQuery = {},
+) => ({
   path: "/jobs",
-  query: { ...keep, skill: key, ...(withJapanese ? { japanese: ["japanese", "not_japanese"] } : {}) },
+  query: {
+    ...keep,
+    skill: key,
+    ...(withJapanese ? { japanese: ["japanese", "not_japanese"] } : {}),
+  },
 });
 
 /** "unicorn" to "Unicorn": for values shown as labels. */
-export const capitalized = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
+export const capitalized = (text: string): string =>
+  text.charAt(0).toUpperCase() + text.slice(1);
 
 /** Today as YYYY-MM-DD in local time, to compare with follow-up dates. */
 export function localToday(now = new Date()): string {
@@ -48,7 +57,9 @@ export function insertByScore(jobs: JobCard[], arrived: JobCard[]): JobCard[] {
   const shown = new Set(jobs.map((job) => job.id));
   for (const job of arrived) {
     if (shown.has(job.id)) continue;
-    const below = result.findIndex((other) => (other.score ?? 0) < (job.score ?? 0));
+    const below = result.findIndex(
+      (other) => (other.score ?? 0) < (job.score ?? 0),
+    );
     result.splice(below === -1 ? result.length : below, 0, job);
     shown.add(job.id);
   }

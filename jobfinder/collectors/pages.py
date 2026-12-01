@@ -27,7 +27,14 @@ from urllib.parse import parse_qsl, urlencode, urljoin, urlsplit, urlunsplit
 
 from selectolax.lexbor import LexborHTMLParser
 
-from jobfinder.collectors import BoardGone, Context, Listing, PostingGone, Summary, join_place
+from jobfinder.collectors import (
+    BoardGone,
+    Context,
+    Listing,
+    PostingGone,
+    Summary,
+    join_place,
+)
 from jobfinder.rules import JAPAN_PREFECTURES
 from jobfinder.text import tidy
 
@@ -64,7 +71,9 @@ def list_postings(ctx: Context, cursor: dict | None) -> Listing:
     return list_from_pages(ctx, config, load)
 
 
-def list_from_pages(ctx: Context, config: dict[str, Any], load: Callable[[str], tuple[int, str, str]]) -> Listing:
+def list_from_pages(
+    ctx: Context, config: dict[str, Any], load: Callable[[str], tuple[int, str, str]]
+) -> Listing:
     """Walk the list pages and collect job links. load(url) gives (status, html, final url), so the
     browser collector shares this loop and differs only in how a page is loaded."""
     pattern = re.compile(config["job_link"])
@@ -85,7 +94,10 @@ def list_from_pages(ctx: Context, config: dict[str, Any], load: Callable[[str], 
             links: dict[str, Summary] = {}
             for external_id, summary in job_links(text, final_url, pattern):
                 # A card often links twice (logo, then title); keep the link that has text.
-                if external_id not in links or links[external_id].title == links[external_id].url:
+                if (
+                    external_id not in links
+                    or links[external_id].title == links[external_id].url
+                ):
                     links[external_id] = summary
             fresh = {i: s for i, s in links.items() if i not in found}
             if not fresh:
@@ -108,13 +120,24 @@ def fetch_detail(ctx: Context, summary: Summary) -> Summary:
 
 def parse_talentio_page(html: str, summary: Summary, company: str) -> Summary:
     """Talentio pages carry the job as JSON in a React component's data-react-props attribute."""
-    node = LexborHTMLParser(html).css_first('div[data-react-class^="RecruitmentOpenPageView"]')
+    node = LexborHTMLParser(html).css_first(
+        'div[data-react-class^="RecruitmentOpenPageView"]'
+    )
     if node is None:
         return parse_job_page(html, summary, {})
-    job = json.loads(node.attributes.get("data-react-props") or "{}").get("recruitmentOpenPage") or {}
-    details = (job.get("requisitionDetails") or []) + (job.get("jobDescriptionDetails") or [])
+    job = (
+        json.loads(node.attributes.get("data-react-props") or "{}").get(
+            "recruitmentOpenPage"
+        )
+        or {}
+    )
+    details = (job.get("requisitionDetails") or []) + (
+        job.get("jobDescriptionDetails") or []
+    )
     description = "\n".join(
-        f"<h3>{d.get('name', '')}</h3><div>{d.get('value', '')}</div>" for d in details if d.get("value")
+        f"<h3>{d.get('name', '')}</h3><div>{d.get('value', '')}</div>"
+        for d in details
+        if d.get("value")
     )
     return replace(
         summary,
@@ -136,11 +159,15 @@ def parse_job_page(html: str, summary: Summary, selectors: dict[str, str]) -> Su
     def pick(name: str, default: str = "") -> str:
         selector = selectors.get(name)
         node = tree.css_first(selector) if selector else None
-        return " ".join(node.text(separator=" ").split()) if node else default  # one line: "Asia Japan Tokyo"
+        return (
+            " ".join(node.text(separator=" ").split()) if node else default
+        )  # one line: "Asia Japan Tokyo"
 
     heading = tree.css_first("h1")
     title = pick("title") or (tidy(heading.text()) if heading else summary.title)
-    description_node = tree.css_first(selectors.get("description") or "main") or tree.body
+    description_node = (
+        tree.css_first(selectors.get("description") or "main") or tree.body
+    )
     return replace(
         summary,
         title=title,
@@ -156,7 +183,9 @@ def parse_job_page(html: str, summary: Summary, selectors: dict[str, str]) -> Su
 _PERIODS = {"YEAR": "year", "MONTH": "month", "HOUR": "hour"}
 
 
-_COMMENT_WRAPPER = re.compile(r"^\s*(?://\s*)?<!--|(?://\s*)?-->\s*$")  # old-browser hiding (GaijinPot)
+_COMMENT_WRAPPER = re.compile(
+    r"^\s*(?://\s*)?<!--|(?://\s*)?-->\s*$"
+)  # old-browser hiding (GaijinPot)
 
 
 def find_job_posting(tree: LexborHTMLParser) -> dict[str, Any] | None:
@@ -167,7 +196,9 @@ def find_job_posting(tree: LexborHTMLParser) -> dict[str, Any] | None:
             continue
         for item in _walk(data):
             kind = item.get("@type")
-            if kind == "JobPosting" or (isinstance(kind, list) and "JobPosting" in kind):
+            if kind == "JobPosting" or (
+                isinstance(kind, list) and "JobPosting" in kind
+            ):
                 return item
     return None
 
@@ -179,7 +210,9 @@ def _walk(data: Any) -> Iterator[dict[str, Any]]:
     elif isinstance(data, dict):
         yield data
         yield from _walk(data.get("@graph", []))
-        yield from _walk(data.get("mainEntity", []))  # a WebPage around the JobPosting (Robert Half)
+        yield from _walk(
+            data.get("mainEntity", [])
+        )  # a WebPage around the JobPosting (Robert Half)
 
 
 def apply_job_posting(summary: Summary, posting: dict[str, Any]) -> Summary:
@@ -187,12 +220,15 @@ def apply_job_posting(summary: Summary, posting: dict[str, Any]) -> Summary:
     fields = dict(summary.fields)
     employment = posting.get("employmentType")
     if employment:
-        fields["employment_type"] = ", ".join(employment) if isinstance(employment, list) else employment
+        fields["employment_type"] = (
+            ", ".join(employment) if isinstance(employment, list) else employment
+        )
     fields |= _salary(posting.get("baseSalary"))
     return replace(
         summary,
         title=posting.get("title") or summary.title,
-        company=(org.get("name") if isinstance(org, dict) else str(org)) or summary.company,
+        company=(org.get("name") if isinstance(org, dict) else str(org))
+        or summary.company,
         location=_location(posting) or summary.location,
         posted_at=posting.get("datePosted") or summary.posted_at,
         description=posting.get("description") or summary.description or "",
@@ -231,8 +267,13 @@ def _location(posting: dict[str, Any]) -> str:
         if isinstance(address, str):
             places.append(address)
         else:
-            places.append(join_place(address.get("addressLocality"), _region(address.get("addressRegion")),
-                                     _name(address.get("addressCountry"))))
+            places.append(
+                join_place(
+                    address.get("addressLocality"),
+                    _region(address.get("addressRegion")),
+                    _name(address.get("addressCountry")),
+                )
+            )
     for requirement in _as_list(posting.get("applicantLocationRequirements")):
         places.append(_name(requirement))
     if posting.get("jobLocationType") == "TELECOMMUTE":
@@ -271,13 +312,18 @@ def _number(value: Any) -> float | None:
 _SITEMAP_LOC = re.compile(r"<loc>\s*([^<\s]+)\s*</loc>")
 
 
-def job_links(text: str, base_url: str, pattern: re.Pattern[str]) -> Iterator[tuple[str, Summary]]:
+def job_links(
+    text: str, base_url: str, pattern: re.Pattern[str]
+) -> Iterator[tuple[str, Summary]]:
     """(id, summary) for every link to a job: <a href>, data-href cards, or sitemap <loc> entries."""
     if "<urlset" in text[:1000]:
         candidates = [(loc, "") for loc in _SITEMAP_LOC.findall(text)]
     else:
         candidates = [
-            (node.attributes.get("href") or node.attributes.get("data-href") or "", node.text(separator=" "))
+            (
+                node.attributes.get("href") or node.attributes.get("data-href") or "",
+                node.text(separator=" "),
+            )
             for node in LexborHTMLParser(text).css("a[href], [data-href]")
         ]
     for href, text_in_link in candidates:
@@ -287,7 +333,10 @@ def job_links(text: str, base_url: str, pattern: re.Pattern[str]) -> Iterator[tu
             continue
         external_id = match.group(1) if match.groups() else url
         title = tidy(text_in_link)[:200] or url
-        yield external_id, Summary(external_id=external_id, url=url, title=title, from_link=True)
+        yield (
+            external_id,
+            Summary(external_id=external_id, url=url, title=title, from_link=True),
+        )
 
 
 def page_url(list_url: str, number: int, config: dict[str, Any]) -> str:
@@ -298,6 +347,8 @@ def page_url(list_url: str, number: int, config: dict[str, Any]) -> str:
         return config["page_url"].format(page=site_number)
     parts = urlsplit(list_url)
     name = config["page_param"]
-    query = [(k, v) for k, v in parse_qsl(parts.query, keep_blank_values=True) if k != name]
+    query = [
+        (k, v) for k, v in parse_qsl(parts.query, keep_blank_values=True) if k != name
+    ]
     query.append((name, str(site_number)))
     return urlunsplit(parts._replace(query=urlencode(query)))

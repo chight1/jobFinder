@@ -66,7 +66,9 @@ def _write_dump(db_path: Path, target: Path) -> None:
     """A consistent snapshot as SQL text, ending with the schema version so a restore migrates correctly."""
     conn = sqlite3.connect(db_path)
     try:
-        conn.execute("BEGIN")  # one read transaction: the nightly run may be writing meanwhile
+        conn.execute(
+            "BEGIN"
+        )  # one read transaction: the nightly run may be writing meanwhile
         version = conn.execute("PRAGMA user_version").fetchone()[0]
         with open(target, "w", encoding="utf-8", newline="\n") as f:
             f.writelines(f"{line}\n" for line in conn.iterdump())
@@ -85,9 +87,13 @@ def _mirror(source: Path, target: Path) -> None:
 
 
 def _git(repo: Path, *args: str) -> str:
-    result = subprocess.run(["git", *args], cwd=repo, capture_output=True, text=True, check=False)  # checked below
+    result = subprocess.run(
+        ["git", *args], cwd=repo, capture_output=True, text=True, check=False
+    )  # checked below
     if result.returncode != 0:
-        raise BackupError(f"git {args[0]}: {(result.stderr or result.stdout).strip()[:300]}")
+        raise BackupError(
+            f"git {args[0]}: {(result.stderr or result.stdout).strip()[:300]}"
+        )
     return result.stdout.strip()
 
 
@@ -98,7 +104,9 @@ def restore(cfg: Config, *, force: bool = False) -> Path:
         raise BackupError(f"no backup at {dump}")
     if cfg.db_path.exists():
         if not force:
-            raise BackupError(f"{cfg.db_path} exists; pass --force to replace it (it is kept as .bak)")
+            raise BackupError(
+                f"{cfg.db_path} exists; pass --force to replace it (it is kept as .bak)"
+            )
         backup_copy = cfg.db_path.with_suffix(".db.bak")
         backup_copy.unlink(missing_ok=True)
         cfg.db_path.rename(backup_copy)

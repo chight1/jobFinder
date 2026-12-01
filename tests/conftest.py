@@ -32,9 +32,19 @@ CITIES = [
 
 @pytest.fixture(scope="session")
 def gaz() -> Gazetteer:
-    codes = {"JP": JAPAN, "JPN": JAPAN, "US": UNITED_STATES, "USA": UNITED_STATES,
-             "GB": UNITED_KINGDOM, "GBR": UNITED_KINGDOM, "DE": GERMANY, "DEU": GERMANY}
-    return Gazetteer([JAPAN, UNITED_STATES, UNITED_KINGDOM, GERMANY, *CITIES], codes=codes)
+    codes = {
+        "JP": JAPAN,
+        "JPN": JAPAN,
+        "US": UNITED_STATES,
+        "USA": UNITED_STATES,
+        "GB": UNITED_KINGDOM,
+        "GBR": UNITED_KINGDOM,
+        "DE": GERMANY,
+        "DEU": GERMANY,
+    }
+    return Gazetteer(
+        [JAPAN, UNITED_STATES, UNITED_KINGDOM, GERMANY, *CITIES], codes=codes
+    )
 
 
 @pytest.fixture
@@ -52,15 +62,22 @@ def profile() -> Profile:
 @pytest.fixture
 def cfg(tmp_path: Path, profile: Profile) -> Config:
     """The repository's config.toml with a test profile and a temporary data folder."""
-    profile_path = tmp_path / "profile.toml"  # the same skills as the profile fixture, so reloads change nothing
+    profile_path = (
+        tmp_path / "profile.toml"
+    )  # the same skills as the profile fixture, so reloads change nothing
     profile_path.write_text(
         "years_experience = 5\npay_floor_usd = 100000\n"
-        "[skills]\njavascript = 3  # keep this comment\nreact = 3\njava = 2\npython = 1\n", encoding="utf-8"
+        "[skills]\njavascript = 3  # keep this comment\nreact = 3\njava = 2\npython = 1\n",
+        encoding="utf-8",
     )
     loaded = config_module.load(ROOT, profile_path)
     return dataclasses.replace(
-        loaded, profile=profile, profile_path=profile_path, data_dir=tmp_path / "data",
-        packets_dir=tmp_path / "packets", resumes_dir=tmp_path / "resumes",
+        loaded,
+        profile=profile,
+        profile_path=profile_path,
+        data_dir=tmp_path / "data",
+        packets_dir=tmp_path / "packets",
+        resumes_dir=tmp_path / "resumes",
     )
 
 
@@ -88,10 +105,18 @@ def client(cfg: Config, conn, gaz: Gazetteer) -> TestClient:
         "INSERT INTO jobs (company_norm, title_norm, city_norm, primary_sighting_id, stage, facts, score, "
         "score_parts, reason_line, badges, first_seen_at, listed_at) VALUES ('acme', 'backend engineer', 'tokyo', "
         "?, 'kept', ?, 72.5, ?, 'remote', '[\"unicorn\"]', ?, ?)",
-        (sighting, '{"work_mode": "remote", "stack": ["Go"], "evidence": {"japanese": "English only"}}',
-         '{"pay": 0.4, "location": 1.0}', now, now),
+        (
+            sighting,
+            '{"work_mode": "remote", "stack": ["Go"], "evidence": {"japanese": "English only"}}',
+            '{"pay": 0.4, "location": 1.0}',
+            now,
+            now,
+        ),
     ).lastrowid
     conn.execute("UPDATE sightings SET job_id = ? WHERE id = ?", (job, sighting))
-    conn.execute("INSERT INTO llm_log (kind, job_id, seconds, ok, at) VALUES ('extract', ?, 65.0, 1, ?)", (job, now))
+    conn.execute(
+        "INSERT INTO llm_log (kind, job_id, seconds, ok, at) VALUES ('extract', ?, 65.0, 1, ?)",
+        (job, now),
+    )
     db.set_activity(conn, "model", f"extracting #{job} Backend Engineer")
     return TestClient(create_app(cfg, gaz))

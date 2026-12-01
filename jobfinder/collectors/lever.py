@@ -7,7 +7,11 @@ from typing import Any
 from jobfinder.collectors import BoardGone, Context, Listing, Summary, iso_from_ms
 
 API = "https://api.lever.co/v0/postings/{slug}?mode=json"
-_INTERVALS = {"per-year-salary": "year", "per-month-salary": "month", "per-hour-wage": "hour"}
+_INTERVALS = {
+    "per-year-salary": "year",
+    "per-month-salary": "month",
+    "per-hour-wage": "hour",
+}
 
 
 def list_postings(ctx: Context, cursor: dict | None) -> Listing:
@@ -26,7 +30,9 @@ def fetch_detail(ctx: Context, summary: Summary) -> Summary:
 
 def _summary(posting: dict[str, Any], company: str) -> Summary:
     categories = posting.get("categories") or {}
-    location = categories.get("location") or ", ".join(categories.get("allLocations") or [])
+    location = categories.get("location") or ", ".join(
+        categories.get("allLocations") or []
+    )
     if posting.get("workplaceType") == "remote" and "remote" not in location.lower():
         location = f"{location}; Remote" if location else "Remote"
     fields: dict[str, Any] = {
@@ -57,6 +63,8 @@ def _summary(posting: dict[str, Any], company: str) -> Summary:
 def _description(posting: dict[str, Any]) -> str:
     parts = [posting.get("description") or ""]
     for block in posting.get("lists") or []:
-        parts.append(f"<h3>{block.get('text', '')}</h3><ul>{block.get('content', '')}</ul>")
+        parts.append(
+            f"<h3>{block.get('text', '')}</h3><ul>{block.get('content', '')}</ul>"
+        )
     parts.append(posting.get("additional") or "")
     return "\n".join(p for p in parts if p)

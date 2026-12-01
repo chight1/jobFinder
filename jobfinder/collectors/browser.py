@@ -38,7 +38,9 @@ def _page(config: dict[str, Any]) -> BrowserPage:
     if getattr(_local, "page", None) is None:
         _local.playwright = sync_playwright().start()
         if config.get("headed"):
-            _local.browser = _local.playwright.chromium.launch(channel="chromium", headless=False)
+            _local.browser = _local.playwright.chromium.launch(
+                channel="chromium", headless=False
+            )
         else:
             _local.browser = _local.playwright.chromium.launch(headless=True)
         _local.page = _local.browser.new_page(locale="en-US")
@@ -54,10 +56,15 @@ def finish() -> None:
 
 def _load(ctx: Context, url: str) -> tuple[int, str, str]:
     page = _page(ctx.config)
-    loads: list[BrowserResponse] = []  # every page load in the tab, a challenge's own reload included
+    loads: list[
+        BrowserResponse
+    ] = []  # every page load in the tab, a challenge's own reload included
 
     def on_response(response: BrowserResponse) -> None:
-        if response.request.is_navigation_request() and response.frame == page.main_frame:
+        if (
+            response.request.is_navigation_request()
+            and response.frame == page.main_frame
+        ):
             loads.append(response)
 
     page.on("response", on_response)
@@ -72,7 +79,9 @@ def _load(ctx: Context, url: str) -> tuple[int, str, str]:
                 html = _wait_out_challenge(page, page.content())
             except PlaywrightError as exc:
                 raise FetchError(f"browser could not load {url}: {exc}") from exc
-            status = loads[-1].status if loads else 0  # the page it ended on, not the challenge before it
+            status = (
+                loads[-1].status if loads else 0
+            )  # the page it ended on, not the challenge before it
             record["status"], record["bytes"] = status, len(html)
     finally:
         page.remove_listener("response", on_response)

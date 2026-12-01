@@ -17,7 +17,11 @@ function resume() {
   pause();
   timer = window.setTimeout(() => emit("done", false), SHOW_MS);
 }
-watch(() => props.undo, (undo) => (undo ? resume() : pause()), { immediate: true });
+watch(
+  () => props.undo,
+  (undo) => (undo ? resume() : pause()),
+  { immediate: true },
+);
 onUnmounted(pause);
 
 async function revert(undo: Undo) {
@@ -36,9 +40,24 @@ async function revert(undo: Undo) {
 </script>
 
 <template>
-  <div v-if="undo" class="undo-bar" @mouseenter="pause" @mouseleave="resume" @focusin="pause" @focusout="resume">
+  <div
+    v-if="undo"
+    class="undo-bar"
+    @mouseenter="pause"
+    @mouseleave="resume"
+    @focusin="pause"
+    @focusout="resume"
+  >
     <span>{{ undo.message }}</span>
     <button type="button" :disabled="busy" @click="revert(undo)">Undo</button>
-    <button type="button" class="dismiss" aria-label="Dismiss" title="Dismiss" @click="emit('done', false)">×</button>
+    <button
+      type="button"
+      class="dismiss"
+      aria-label="Dismiss"
+      title="Dismiss"
+      @click="emit('done', false)"
+    >
+      ×
+    </button>
   </div>
 </template>

@@ -19,7 +19,7 @@ jobs:
     uses: chight1/pr-verify/.github/workflows/pr-verify.yml@v1
     with:
       runtime: python
-      runtime-version: '3.12'
+      runtime-version: "3.12"
       install-command: pip install -e ".[dev,browser]" pip-audit && npm ci --prefix web
       build-command: python -m compileall -q jobfinder
       test-command: pytest

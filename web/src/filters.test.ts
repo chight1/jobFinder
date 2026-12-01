@@ -12,6 +12,9 @@ const rating: FilterState = {
 };
 
 test("toggling lists every option that is on and keeps the rest of the query", () => {
-  expect(toggled(rating, "red", { skill: "go" })).toEqual({ skill: "go", rating: ["green", "red"] });
+  expect(toggled(rating, "red", { skill: "go" })).toEqual({
+    skill: "go",
+    rating: ["green", "red"],
+  });
   expect(toggled(rating, "green", {})).toEqual({ rating: [""] }); // none on: not the defaults
 });

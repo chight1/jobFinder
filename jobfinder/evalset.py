@@ -17,12 +17,22 @@ from typing import Any
 
 from jobfinder import score
 from jobfinder.config import Config
-from jobfinder.llm import LLM, Facts, GenerationAborted, InvalidOutput, RequestRejected, extract_posting, load_posting
+from jobfinder.llm import (
+    LLM,
+    Facts,
+    GenerationAborted,
+    InvalidOutput,
+    RequestRejected,
+    extract_posting,
+    load_posting,
+)
 
 MIN_DESCRIPTION_CHARS = 200
 _NUMBERS = frozenset({"office_days_per_week", "years_required", "pay_min", "pay_max"})
 _TEXTS = frozenset({"office_city", "pay_currency"})
-_NOT_SCORED = frozenset({"evidence", "stack"})  # evidence is free text; stack is scored as recall
+_NOT_SCORED = frozenset(
+    {"evidence", "stack"}
+)  # evidence is free text; stack is scored as recall
 
 
 def set_dir(cfg: Config) -> Path:
@@ -56,8 +66,15 @@ def export(conn: sqlite3.Connection, directory: Path, count: int) -> int:
             path = directory / f"{job_id}.json"
             if path.exists():
                 continue
-            label = {"job_id": job_id, "source": source_id, "posting": load_posting(conn, job_id), "facts": None}
-            path.write_text(json.dumps(label, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            label = {
+                "job_id": job_id,
+                "source": source_id,
+                "posting": load_posting(conn, job_id),
+                "facts": None,
+            }
+            path.write_text(
+                json.dumps(label, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+            )
             written += 1
     return written
 
@@ -65,14 +82,21 @@ def export(conn: sqlite3.Connection, directory: Path, count: int) -> int:
 @dataclass
 class Report:
     labeled: int = 0
-    failed: list[str] = field(default_factory=list)  # files the model gave no valid answer for
+    failed: list[str] = field(
+        default_factory=list
+    )  # files the model gave no valid answer for
     right: dict[str, int] = field(default_factory=lambda: defaultdict(int))
     total: dict[str, int] = field(default_factory=lambda: defaultdict(int))
     stack_recall: list[float] = field(default_factory=list)
-    misses: list[tuple[str, str, Any, Any]] = field(default_factory=list)  # file, field, label, model
+    misses: list[tuple[str, str, Any, Any]] = field(
+        default_factory=list
+    )  # file, field, label, model
 
     def lines(self) -> list[str]:
-        out = [f"{self.labeled} labeled postings, {len(self.failed)} with no valid answer from the model", ""]
+        out = [
+            f"{self.labeled} labeled postings, {len(self.failed)} with no valid answer from the model",
+            "",
+        ]
         for name in sorted(self.total, key=lambda n: self.right[n] / self.total[n]):
             right, total = self.right[name], self.total[name]
             out.append(f"{name:24} {right:3}/{total:<3} {100 * right / total:5.1f}%")
@@ -81,7 +105,10 @@ class Report:
             out.append(f"{'stack (labeled found)':24} {'':7} {100 * recall:5.1f}%")
         if self.misses:
             out += ["", "Misses:"]
-            out += [f"  {file}  {name}: label {want!r}, model {got!r}" for file, name, want, got in self.misses]
+            out += [
+                f"  {file}  {name}: label {want!r}, model {got!r}"
+                for file, name, want, got in self.misses
+            ]
         if self.failed:
             out += ["", "No valid answer: " + ", ".join(self.failed)]
         return out
@@ -93,7 +120,9 @@ def evaluate(cfg: Config, llm: LLM, directory: Path) -> Report:
         label = json.loads(path.read_text(encoding="utf-8"))
         if label.get("facts") is None:
             continue
-        expected = Facts.model_validate(label["facts"]).model_dump()  # a bad label fails loudly here
+        expected = Facts.model_validate(
+            label["facts"]
+        ).model_dump()  # a bad label fails loudly here
         report.labeled += 1
         try:
             got = extract_posting(llm, cfg, label["posting"]).model_dump()
@@ -125,5 +154,7 @@ def _same(name: str, want: Any, got: Any) -> bool:
     if name == "primary_language":
         return score.canonical_skill(want) == score.canonical_skill(got)
     if name == "overlap":
-        return score.jst_window(want) == score.jst_window(got)  # the same hours, however the zone is written
+        return score.jst_window(want) == score.jst_window(
+            got
+        )  # the same hours, however the zone is written
     return want == got

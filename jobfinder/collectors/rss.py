@@ -50,11 +50,16 @@ def list_postings(ctx: Context, cursor: dict | None) -> Listing:
             continue
         validators[feed_url] = {
             key: value
-            for key, value in (("etag", page.headers.get("etag")), ("last_modified", page.headers.get("last-modified")))
+            for key, value in (
+                ("etag", page.headers.get("etag")),
+                ("last_modified", page.headers.get("last-modified")),
+            )
             if value
         }
         feed = feedparser.parse(page.text)
-        summaries += [_summary(entry, ctx.config) for entry in feed.entries if entry.get("link")]
+        summaries += [
+            _summary(entry, ctx.config) for entry in feed.entries if entry.get("link")
+        ]
     unique = {s.external_id: s for s in summaries}
     return Listing(list(unique.values()), set(unique), cursor={"feeds": validators})
 
@@ -70,12 +75,14 @@ def _summary(entry: Any, config: dict[str, Any]) -> Summary:
     title = entry.get("title", "").strip()
     prefix = config.get("title_prefix", "")
     if prefix and title.startswith(prefix):
-        title = title[len(prefix):]
+        title = title[len(prefix) :]
     company = entry.get(config.get("company_field", "author"), "")
     place = ""
     split = config.get("company_place_split")
     if split and split in company:
-        company, place = (html.unescape(part).strip() for part in company.split(split, 1))
+        company, place = (
+            html.unescape(part).strip() for part in company.split(split, 1)
+        )
         place = re.sub(r"^\W+", "", place)  # a pin symbol before the place
     if config.get("title_format") == "company: title" and ":" in title:
         company, title = (part.strip() for part in title.split(":", 1))
@@ -84,7 +91,9 @@ def _summary(entry: Any, config: dict[str, Any]) -> Summary:
         company = company or named
     elif config.get("title_format") == "title, company" and ", " in title:
         title, named = title.rsplit(", ", 1)
-        if named.strip(" .").lower() in LEGAL_SUFFIXES and ", " in title:  # "ActivePrime, Inc."
+        if (
+            named.strip(" .").lower() in LEGAL_SUFFIXES and ", " in title
+        ):  # "ActivePrime, Inc."
             title, first = title.rsplit(", ", 1)
             named = f"{first}, {named}"
         title, company = title.strip(), company or named.strip()
@@ -101,10 +110,14 @@ def _summary(entry: Any, config: dict[str, Any]) -> Summary:
     if config.get("location_first_line") and not location:
         first = next((line for line in to_text(text).splitlines() if line.strip()), "")
         parts = [part.strip() for part in first.split(",") if part.strip()]
-        location = ", ".join(dict.fromkeys(parts))  # the place fields often repeat: "Remote, Remote, Worldwide"
+        location = ", ".join(
+            dict.fromkeys(parts)
+        )  # the place fields often repeat: "Remote, Remote, Worldwide"
     if config.get("location_in_text") and not location:
         lines = [line for line in to_text(text).splitlines() if line.strip()]
-        location = lines[-1].split("·", 1)[0].strip() if len(lines) > 1 else ""  # one line is only the teaser
+        location = (
+            lines[-1].split("·", 1)[0].strip() if len(lines) > 1 else ""
+        )  # one line is only the teaser
 
     published = entry.get("published_parsed") or entry.get("updated_parsed")
     return Summary(
@@ -113,7 +126,9 @@ def _summary(entry: Any, config: dict[str, Any]) -> Summary:
         title=title,
         company=str(company),
         location=str(location),
-        posted_at=time.strftime("%Y-%m-%dT%H:%M:%S+00:00", published) if published else None,
+        posted_at=time.strftime("%Y-%m-%dT%H:%M:%S+00:00", published)
+        if published
+        else None,
         description=text if _keeps_text(text, config) else None,
     )
 

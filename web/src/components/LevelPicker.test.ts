@@ -7,22 +7,29 @@ vi.mock("../api/client", () => ({ api: { POST: vi.fn() } }));
 const post = vi.mocked(api.POST);
 type Reply = Awaited<ReturnType<typeof api.POST>>;
 
-const picker = () => mount(LevelPicker, { props: { name: "go", level: 0, levels: [0, 1, 2, 3] } });
+const picker = () =>
+  mount(LevelPicker, { props: { name: "go", level: 0, levels: [0, 1, 2, 3] } });
 
 beforeEach(() => post.mockReset());
 
 test("a picked level is saved and kept", async () => {
-  post.mockResolvedValue({ response: new Response(null, { status: 200 }) } as Reply);
+  post.mockResolvedValue({
+    response: new Response(null, { status: 200 }),
+  } as Reply);
   const wrapper = picker();
   await wrapper.find("select").setValue("2");
   await flushPromises();
 
-  expect(post).toHaveBeenCalledWith("/skills/level", { body: { name: "go", level: 2 } });
+  expect(post).toHaveBeenCalledWith("/skills/level", {
+    body: { name: "go", level: 2 },
+  });
   expect(wrapper.find("select").attributes("data-level")).toBe("2");
 });
 
 test("a refused save goes back to the saved level", async () => {
-  post.mockResolvedValue({ response: new Response(null, { status: 400 }) } as Reply);
+  post.mockResolvedValue({
+    response: new Response(null, { status: 400 }),
+  } as Reply);
   const wrapper = picker();
   await wrapper.find("select").setValue("3");
   await flushPromises();

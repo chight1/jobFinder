@@ -8,7 +8,9 @@ const ids = (jobs: JobCard[]) => jobs.map((j) => j.id);
 
 test("arrivals slot in by score", () => {
   const shown = [job(1, 90), job(2, 80), job(3, 40)];
-  expect(ids(insertByScore(shown, [job(4, 85), job(5, 10), job(6, 99)]))).toEqual([6, 1, 4, 2, 3, 5]);
+  expect(
+    ids(insertByScore(shown, [job(4, 85), job(5, 10), job(6, 99)])),
+  ).toEqual([6, 1, 4, 2, 3, 5]);
 });
 
 test("a job already shown is not added twice", () => {
@@ -27,9 +29,22 @@ test("today is local", () => {
 
 test("a card shows only the buttons whose rule holds", () => {
   const shown = (status: JobCard["status"], stage = "kept") =>
-    CARD_BUTTONS.filter((b) => b.shows({ status, stage } as JobCard)).map((b) => b.label);
+    CARD_BUTTONS.filter((b) => b.shows({ status, stage } as JobCard)).map(
+      (b) => b.label,
+    );
   expect(shown("none")).toEqual(["To apply", "Applied", "Drop", "Japanese"]);
-  expect(shown("applied")).toEqual(["Applied", "Interviewing", "Rejected", "Ghosted", "Japanese"]);
-  expect(shown("ghosted", "japanese")).toEqual(["Interviewing", "Rejected", "Ghosted", "Not Japanese"]);
+  expect(shown("applied")).toEqual([
+    "Applied",
+    "Interviewing",
+    "Rejected",
+    "Ghosted",
+    "Japanese",
+  ]);
+  expect(shown("ghosted", "japanese")).toEqual([
+    "Interviewing",
+    "Rejected",
+    "Ghosted",
+    "Not Japanese",
+  ]);
   expect(shown("rejected", "extract_failed")).toEqual(["Rejected"]);
 });

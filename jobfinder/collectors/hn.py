@@ -15,12 +15,20 @@ THREAD_PREFIX = "ask hn: who is hiring"
 
 
 def list_postings(ctx: Context, cursor: dict | None) -> Listing:
-    search = ctx.fetcher.get(ctx.source_id, SEARCH, kind="api", params={"tags": "story,author_whoishiring"})
-    threads = [h for h in search.json().get("hits", []) if h.get("title", "").lower().startswith(THREAD_PREFIX)]
+    search = ctx.fetcher.get(
+        ctx.source_id, SEARCH, kind="api", params={"tags": "story,author_whoishiring"}
+    )
+    threads = [
+        h
+        for h in search.json().get("hits", [])
+        if h.get("title", "").lower().startswith(THREAD_PREFIX)
+    ]
     if not threads:
         return Listing([], set())
     thread = max(threads, key=lambda h: h.get("created_at_i", 0))
-    item = ctx.fetcher.get(ctx.source_id, ITEM.format(id=thread["objectID"]), kind="api").json()
+    item = ctx.fetcher.get(
+        ctx.source_id, ITEM.format(id=thread["objectID"]), kind="api"
+    ).json()
     summaries = [
         _summary(comment, thread["created_at"])
         for comment in item.get("children") or []
@@ -35,7 +43,10 @@ def fetch_detail(ctx: Context, summary: Summary) -> Summary:
 
 # Words in a first-line segment that are plainly not a place: links, pay, employment type, funding
 # stage, visa terms. They are cut out, and what is left of the segment is kept as location.
-_URL = re.compile(r"https?://\S+|www\.\S+|\b[\w-]+\.(?:com|io|ai|dev|co|org|net|app|xyz|tech|so)\b\S*", re.IGNORECASE)
+_URL = re.compile(
+    r"https?://\S+|www\.\S+|\b[\w-]+\.(?:com|io|ai|dev|co|org|net|app|xyz|tech|so)\b\S*",
+    re.IGNORECASE,
+)
 _NOT_PLACE = re.compile(
     r"(?:up\s+to\s*~?\s*)?[$€£¥]\s*[\d.,]+\s*[km]?(?:\s*(?:-|–|to)\s*[$€£¥]?\s*[\d.,]+\s*[km]?)?(?:\s*/\s*(?:hr|hour|yr|year))?"
     r"|\b\d[\d.,]*\s*k\b(?:\s*(?:-|–|to)\s*\d[\d.,]*\s*k\b)?"

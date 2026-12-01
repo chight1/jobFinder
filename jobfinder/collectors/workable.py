@@ -40,5 +40,8 @@ def _summary(job: dict[str, Any], company: str) -> Summary:
         location="; ".join(p for p in places if p),
         posted_at=job.get("published_on") or job.get("created_at"),
         description=job.get("description"),
-        fields={"employment_type": job.get("employment_type"), "department": job.get("department")},
+        fields={
+            "employment_type": job.get("employment_type"),
+            "department": job.get("department"),
+        },
     )

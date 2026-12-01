@@ -33,48 +33,169 @@ class Place:
 
 # In ISO 3166-2 order, so prefecture N is the code JP-N.
 JAPAN_PREFECTURES = {
-    "Hokkaido": "北海道", "Aomori": "青森", "Iwate": "岩手", "Miyagi": "宮城", "Akita": "秋田",
-    "Yamagata": "山形", "Fukushima": "福島", "Ibaraki": "茨城", "Tochigi": "栃木", "Gunma": "群馬",
-    "Saitama": "埼玉", "Chiba": "千葉", "Tokyo": "東京", "Kanagawa": "神奈川", "Niigata": "新潟",
-    "Toyama": "富山", "Ishikawa": "石川", "Fukui": "福井", "Yamanashi": "山梨", "Nagano": "長野",
-    "Gifu": "岐阜", "Shizuoka": "静岡", "Aichi": "愛知", "Mie": "三重", "Shiga": "滋賀",
-    "Kyoto": "京都", "Osaka": "大阪", "Hyogo": "兵庫", "Nara": "奈良", "Wakayama": "和歌山",
-    "Tottori": "鳥取", "Shimane": "島根", "Okayama": "岡山", "Hiroshima": "広島", "Yamaguchi": "山口",
-    "Tokushima": "徳島", "Kagawa": "香川", "Ehime": "愛媛", "Kochi": "高知", "Fukuoka": "福岡",
-    "Saga": "佐賀", "Nagasaki": "長崎", "Kumamoto": "熊本", "Oita": "大分", "Miyazaki": "宮崎",
-    "Kagoshima": "鹿児島", "Okinawa": "沖縄",
+    "Hokkaido": "北海道",
+    "Aomori": "青森",
+    "Iwate": "岩手",
+    "Miyagi": "宮城",
+    "Akita": "秋田",
+    "Yamagata": "山形",
+    "Fukushima": "福島",
+    "Ibaraki": "茨城",
+    "Tochigi": "栃木",
+    "Gunma": "群馬",
+    "Saitama": "埼玉",
+    "Chiba": "千葉",
+    "Tokyo": "東京",
+    "Kanagawa": "神奈川",
+    "Niigata": "新潟",
+    "Toyama": "富山",
+    "Ishikawa": "石川",
+    "Fukui": "福井",
+    "Yamanashi": "山梨",
+    "Nagano": "長野",
+    "Gifu": "岐阜",
+    "Shizuoka": "静岡",
+    "Aichi": "愛知",
+    "Mie": "三重",
+    "Shiga": "滋賀",
+    "Kyoto": "京都",
+    "Osaka": "大阪",
+    "Hyogo": "兵庫",
+    "Nara": "奈良",
+    "Wakayama": "和歌山",
+    "Tottori": "鳥取",
+    "Shimane": "島根",
+    "Okayama": "岡山",
+    "Hiroshima": "広島",
+    "Yamaguchi": "山口",
+    "Tokushima": "徳島",
+    "Kagawa": "香川",
+    "Ehime": "愛媛",
+    "Kochi": "高知",
+    "Fukuoka": "福岡",
+    "Saga": "佐賀",
+    "Nagasaki": "長崎",
+    "Kumamoto": "熊本",
+    "Oita": "大分",
+    "Miyazaki": "宮崎",
+    "Kagoshima": "鹿児島",
+    "Okinawa": "沖縄",
 }
 JAPAN_REGIONS = {
-    "Japan": "日本", "Nippon": "", "Kanto": "関東", "Kansai": "関西", "Kinki": "近畿", "Chubu": "中部",
-    "Tokai": "東海", "Hokuriku": "北陸", "Tohoku": "東北", "Chugoku": "中国地方", "Shikoku": "四国",
+    "Japan": "日本",
+    "Nippon": "",
+    "Kanto": "関東",
+    "Kansai": "関西",
+    "Kinki": "近畿",
+    "Chubu": "中部",
+    "Tokai": "東海",
+    "Hokuriku": "北陸",
+    "Tohoku": "東北",
+    "Chugoku": "中国地方",
+    "Shikoku": "四国",
     "Kyushu": "九州",
 }
 KANSAI_PREFECTURES = frozenset({"osaka", "kyoto", "hyogo", "nara", "shiga", "wakayama"})
 
 # Regions outside Japan. Asia and APAC are not here: they keep a job.
 OUTSIDE_REGIONS = (
-    "EMEA", "Europe", "EU", "European Union", "North America", "Latin America", "LATAM", "LatAm",
-    "South America", "Central America", "Americas", "Africa", "Middle East", "MENA", "Oceania",
-    "Nordics", "DACH", "Benelux", "Scandinavia", "Balkans", "CEE", "UK&I",
+    "EMEA",
+    "Europe",
+    "EU",
+    "European Union",
+    "North America",
+    "Latin America",
+    "LATAM",
+    "LatAm",
+    "South America",
+    "Central America",
+    "Americas",
+    "Africa",
+    "Middle East",
+    "MENA",
+    "Oceania",
+    "Nordics",
+    "DACH",
+    "Benelux",
+    "Scandinavia",
+    "Balkans",
+    "CEE",
+    "UK&I",
 )
 US_STATES = {
-    "AL": "Alabama", "AK": "Alaska", "AZ": "Arizona", "AR": "Arkansas", "CA": "California",
-    "CO": "Colorado", "CT": "Connecticut", "DE": "Delaware", "FL": "Florida", "GA": "Georgia",
-    "HI": "Hawaii", "ID": "Idaho", "IL": "Illinois", "IN": "Indiana", "IA": "Iowa", "KS": "Kansas",
-    "KY": "Kentucky", "LA": "Louisiana", "ME": "Maine", "MD": "Maryland", "MA": "Massachusetts",
-    "MI": "Michigan", "MN": "Minnesota", "MS": "Mississippi", "MO": "Missouri", "MT": "Montana",
-    "NE": "Nebraska", "NV": "Nevada", "NH": "New Hampshire", "NJ": "New Jersey", "NM": "New Mexico",
-    "NY": "New York", "NC": "North Carolina", "ND": "North Dakota", "OH": "Ohio", "OK": "Oklahoma",
-    "OR": "Oregon", "PA": "Pennsylvania", "RI": "Rhode Island", "SC": "South Carolina",
-    "SD": "South Dakota", "TN": "Tennessee", "TX": "Texas", "UT": "Utah", "VT": "Vermont",
-    "VA": "Virginia", "WA": "Washington", "WV": "West Virginia", "WI": "Wisconsin", "WY": "Wyoming",
+    "AL": "Alabama",
+    "AK": "Alaska",
+    "AZ": "Arizona",
+    "AR": "Arkansas",
+    "CA": "California",
+    "CO": "Colorado",
+    "CT": "Connecticut",
+    "DE": "Delaware",
+    "FL": "Florida",
+    "GA": "Georgia",
+    "HI": "Hawaii",
+    "ID": "Idaho",
+    "IL": "Illinois",
+    "IN": "Indiana",
+    "IA": "Iowa",
+    "KS": "Kansas",
+    "KY": "Kentucky",
+    "LA": "Louisiana",
+    "ME": "Maine",
+    "MD": "Maryland",
+    "MA": "Massachusetts",
+    "MI": "Michigan",
+    "MN": "Minnesota",
+    "MS": "Mississippi",
+    "MO": "Missouri",
+    "MT": "Montana",
+    "NE": "Nebraska",
+    "NV": "Nevada",
+    "NH": "New Hampshire",
+    "NJ": "New Jersey",
+    "NM": "New Mexico",
+    "NY": "New York",
+    "NC": "North Carolina",
+    "ND": "North Dakota",
+    "OH": "Ohio",
+    "OK": "Oklahoma",
+    "OR": "Oregon",
+    "PA": "Pennsylvania",
+    "RI": "Rhode Island",
+    "SC": "South Carolina",
+    "SD": "South Dakota",
+    "TN": "Tennessee",
+    "TX": "Texas",
+    "UT": "Utah",
+    "VT": "Vermont",
+    "VA": "Virginia",
+    "WA": "Washington",
+    "WV": "West Virginia",
+    "WI": "Wisconsin",
+    "WY": "Wyoming",
     "DC": "District of Columbia",
 }
 COUNTRY_ALIASES = {
-    "usa": "US", "u.s": "US", "u.s.a": "US", "united states of america": "US", "america": "US",
-    "uk": "GB", "u.k": "GB", "england": "GB", "scotland": "GB", "wales": "GB", "britain": "GB",
-    "great britain": "GB", "korea": "KR", "south korea": "KR", "holland": "NL",
-    "the netherlands": "NL", "uae": "AE", "czechia": "CZ", "türkiye": "TR", "turkiye": "TR",
+    "usa": "US",
+    "u.s": "US",
+    "u.s.a": "US",
+    "united states of america": "US",
+    "america": "US",
+    "uk": "GB",
+    "u.k": "GB",
+    "england": "GB",
+    "scotland": "GB",
+    "wales": "GB",
+    "britain": "GB",
+    "great britain": "GB",
+    "korea": "KR",
+    "south korea": "KR",
+    "holland": "NL",
+    "the netherlands": "NL",
+    "uae": "AE",
+    "czechia": "CZ",
+    "türkiye": "TR",
+    "turkiye": "TR",
 }
 
 # Words that never name a place in a location string, even when a town shares the name.
@@ -84,7 +205,9 @@ _NOT_PLACES = frozenset(
     "team mobile us-based eu-based within with to for at".split()
 )
 _ANYWHERE = frozenset({"worldwide", "anywhere", "global"})
-_ANYWHERE_IN = re.compile(r"\b(?:anywhere|worldwide|global)\s+(?:in|within)\b", re.IGNORECASE)  # "anywhere in India"
+_ANYWHERE_IN = re.compile(
+    r"\b(?:anywhere|worldwide|global)\s+(?:in|within)\b", re.IGNORECASE
+)  # "anywhere in India"
 # Places after these are the ones a job is NOT open to. Not "outside": UK posts say "outside IR35".
 _EXCLUSION = re.compile(r"\b(?:not\s+(?:in|from)|except|excluding)\b", re.IGNORECASE)
 _ASIA = re.compile(r"\basia\b|\bapac\b|asia[- ]?pacific", re.IGNORECASE)
@@ -110,7 +233,9 @@ class Gazetteer:
         codes: dict[str, Place] | None = None,
     ) -> None:
         self._by_name: dict[str, Place] = {}
-        self._codes = {code.upper(): place for code, place in (codes or {}).items()}  # ISO codes, US states
+        self._codes = {
+            code.upper(): place for code, place in (codes or {}).items()
+        }  # ISO codes, US states
         self._cjk: dict[str, Place] = dict(cjk_names or {})
         for place in places:
             self._add(place.name, place)
@@ -129,7 +254,10 @@ class Gazetteer:
         if (
             current is None
             or (current.kind == "city" and place.kind != "city")
-            or (current.kind == place.kind == "city" and place.population > current.population)
+            or (
+                current.kind == place.kind == "city"
+                and place.population > current.population
+            )
         ):
             self._by_name[key] = place
 
@@ -142,7 +270,9 @@ class Gazetteer:
             if kanji:
                 self._add_japanese_cjk(kanji, prefecture)
         for name, kanji in JAPAN_REGIONS.items():
-            region = self._japan if name == "Japan" else Place(name, "JP", "", 0, "region")
+            region = (
+                self._japan if name == "Japan" else Place(name, "JP", "", 0, "region")
+            )
             self._by_name[name.lower()] = region
             if kanji:
                 self._add_japanese_cjk(kanji, region)
@@ -160,9 +290,13 @@ class Gazetteer:
         for code, state in US_STATES.items():
             place = Place(state, "US", state, 0, "region")
             self._add(state, place)
-            self._codes.setdefault(code, place)  # an ISO country code with the same letters wins
+            self._codes.setdefault(
+                code, place
+            )  # an ISO country code with the same letters wins
         for alias, code in COUNTRY_ALIASES.items():
-            self._by_name.setdefault(alias, self._codes.get(code) or Place(alias, code, "", 0, "country"))
+            self._by_name.setdefault(
+                alias, self._codes.get(code) or Place(alias, code, "", 0, "country")
+            )
 
     @classmethod
     def from_geonames(cls, directory: Path) -> Gazetteer:
@@ -189,10 +323,20 @@ class Gazetteer:
             for line in f:
                 cols = line.rstrip("\n").split("\t")
                 country = cols[8]
-                city = Place(cols[1], country, admin1.get(f"{country}.{cols[10]}", ""), int(cols[14] or 0), "city")
+                city = Place(
+                    cols[1],
+                    country,
+                    admin1.get(f"{country}.{cols[10]}", ""),
+                    int(cols[14] or 0),
+                    "city",
+                )
                 places.append(city)
                 if cols[2] and cols[2] != cols[1]:
-                    places.append(Place(cols[2], city.country, city.admin1, city.population, "city"))
+                    places.append(
+                        Place(
+                            cols[2], city.country, city.admin1, city.population, "city"
+                        )
+                    )
                 # Kanji and hanzi names, so "上海" or "深圳" is placed as surely as "大阪". A name two
                 # countries share goes to the Japanese city; a one-character name only to a Japanese one.
                 for alt in cols[3].split(","):
@@ -221,10 +365,17 @@ class Gazetteer:
         text = nfkc(text)
         found: list[Place] = []
         if _CJK.search(text):
-            names = sorted((name for name in self._cjk if name in text), key=len, reverse=True)
+            names = sorted(
+                (name for name in self._cjk if name in text), key=len, reverse=True
+            )
             # A name inside a longer one is part of it, not a place: 上 (Kami) in 上海, 京都 in 東京都.
-            found.extend(self._cjk[name] for name in names if not any(name in longer for longer in names
-                                                                      if len(longer) > len(name)))
+            found.extend(
+                self._cjk[name]
+                for name in names
+                if not any(
+                    name in longer for longer in names if len(longer) > len(name)
+                )
+            )
         for part in _PART_BREAK.split(text):
             tokens = _TOKEN.findall(part)
             words = [t.lower().rstrip(".") for t in tokens]
@@ -233,7 +384,12 @@ class Gazetteer:
                 match = self._match_at(words, i)
                 # A capitalized code counts only at the end of a part, as in "Osaka, JP" or "Remote - US":
                 # in "AI Engineer" the AI is not Anguilla, and "in" is never India.
-                if match is None and i == len(tokens) - 1 and tokens[i].isupper() and 2 <= len(tokens[i]) <= 3:
+                if (
+                    match is None
+                    and i == len(tokens) - 1
+                    and tokens[i].isupper()
+                    and 2 <= len(tokens[i]) <= 3
+                ):
                     code_place = self._codes.get(tokens[i])
                     match = (code_place, 1) if code_place else None
                 if match:
@@ -280,10 +436,18 @@ class Gazetteer:
         return (japanese or places or [None])[0]
 
     def is_tokyo(self, place: Place | None) -> bool:
-        return place is not None and place.country == "JP" and place.admin1.lower() == "tokyo"
+        return (
+            place is not None
+            and place.country == "JP"
+            and place.admin1.lower() == "tokyo"
+        )
 
     def is_kansai(self, place: Place | None) -> bool:
-        return place is not None and place.country == "JP" and place.admin1.lower() in KANSAI_PREFECTURES
+        return (
+            place is not None
+            and place.country == "JP"
+            and place.admin1.lower() in KANSAI_PREFECTURES
+        )
 
 
 # --- location verdict ----------------------------------------------------------------
@@ -292,7 +456,9 @@ LocationCategory = Literal["japan", "asia", "anywhere", "remote", "outside", "un
 
 
 def classify_location(text: str, gaz: Gazetteer) -> LocationCategory:
-    text = _EXCLUSION.split(nfkc(text or ""), maxsplit=1)[0].strip()  # only the places the job is open to
+    text = _EXCLUSION.split(nfkc(text or ""), maxsplit=1)[
+        0
+    ].strip()  # only the places the job is open to
     if not text:
         return "unknown"
     places = gaz.find(text)
@@ -323,7 +489,8 @@ BLACKLISTED = "blacklisted"  # the code rule for an employer on the blacklist (j
 
 
 _NON_SOFTWARE = re.compile(
-    r"\b(sales|account executive|recruit(er|ing)?|marketing|legal|finance|customer success)\b", re.IGNORECASE
+    r"\b(sales|account executive|recruit(er|ing)?|marketing|legal|finance|customer success)\b",
+    re.IGNORECASE,
 )
 _SOFTWARE = re.compile(
     r"\b(engineer(s|ing)?|developer(s)?|programmer(s)?|sre|devops|full[- ]?stack|front[- ]?end|"
@@ -357,7 +524,12 @@ def is_japanese_posting(text: str) -> bool:
 
 
 def code_rules(
-    *, title: str, location: str, description_text: str, fields: dict[str, Any], gaz: Gazetteer
+    *,
+    title: str,
+    location: str,
+    description_text: str,
+    fields: dict[str, Any],
+    gaz: Gazetteer,
 ) -> Removal | None:
     """The first code rule that clearly removes this posting, or None."""
     if classify_location(location, gaz) == "outside":
@@ -374,9 +546,14 @@ def code_rules(
     return None
 
 
-_TITLE_STRONG = re.compile(r"\b(react|java|javascript|front[- ]?end|full[- ]?stack|back[- ]?end)\b", re.IGNORECASE)
+_TITLE_STRONG = re.compile(
+    r"\b(react|java|javascript|front[- ]?end|full[- ]?stack|back[- ]?end)\b",
+    re.IGNORECASE,
+)
 _TITLE_WEAK = re.compile(r"\b(engineer|developer)\b", re.IGNORECASE)
-JAPANESE_POSTING_DROP = 10  # more than the highest English prescore (7), so every English job goes first
+JAPANESE_POSTING_DROP = (
+    10  # more than the highest English prescore (7), so every English job goes first
+)
 
 
 def prescore(
@@ -393,7 +570,9 @@ def prescore(
     """Queue order for the model: 3 × location + 2 × title + 1 × pay at floor + 1 × posted this week,
     minus JAPANESE_POSTING_DROP for a posting written in Japanese."""
     category = classify_location(location, gaz)
-    location_hint = {"japan": 1.0, "asia": 1.0, "anywhere": 1.0, "remote": 0.5}.get(category, 0.0)
+    location_hint = {"japan": 1.0, "asia": 1.0, "anywhere": 1.0, "remote": 0.5}.get(
+        category, 0.0
+    )
 
     if _TITLE_STRONG.search(title):
         title_hint = 1.0
@@ -403,7 +582,11 @@ def prescore(
         title_hint = 0.0
 
     pay = score.annual_usd(
-        fields.get("pay_min"), fields.get("pay_max"), fields.get("pay_currency"), fields.get("pay_period"), rates
+        fields.get("pay_min"),
+        fields.get("pay_max"),
+        fields.get("pay_currency"),
+        fields.get("pay_period"),
+        rates,
     )
     pay_hint = 1.0 if pay is not None and pay >= profile.pay_floor_usd else 0.0
 
@@ -411,7 +594,11 @@ def prescore(
     fresh_hint = 1.0 if age is not None and age <= 7 else 0.0
 
     total = 3 * location_hint + 2 * title_hint + pay_hint + fresh_hint
-    return total - JAPANESE_POSTING_DROP if is_japanese_posting(description_text) else total
+    return (
+        total - JAPANESE_POSTING_DROP
+        if is_japanese_posting(description_text)
+        else total
+    )
 
 
 def days_since(iso: str | None) -> float | None:
@@ -430,7 +617,12 @@ def days_since(iso: str | None) -> float | None:
 
 
 def fact_rules(
-    facts: dict[str, Any], *, title: str, profile: Profile, gaz: Gazetteer, restored: Iterable[str] = ()
+    facts: dict[str, Any],
+    *,
+    title: str,
+    profile: Profile,
+    gaz: Gazetteer,
+    restored: Iterable[str] = (),
 ) -> Removal | None:
     """The first fact rule that removes this job. "unclear" never removes."""
     skip = set(restored)
@@ -439,11 +631,16 @@ def fact_rules(
     if "Not open to Japan" not in skip and facts.get("open_to_japan_resident") == "no":
         return Removal("Not open to Japan", evidence.get("open_to_japan_resident", ""))
 
-    if "Not payroll" not in skip and facts.get("employment") in ("contract", "freelance"):
+    if "Not payroll" not in skip and facts.get("employment") in (
+        "contract",
+        "freelance",
+    ):
         return Removal("Not payroll", evidence.get("employment", ""))
 
     if "Can't commute" not in skip and not can_commute(facts, profile, gaz):
-        return Removal("Can't commute", f"{facts.get('work_mode')} in {facts.get('office_city')}")
+        return Removal(
+            "Can't commute", f"{facts.get('work_mode')} in {facts.get('office_city')}"
+        )
 
     if "Not software" not in skip and facts.get("is_software_job") == "no":
         return Removal("Not software", title)
@@ -479,6 +676,11 @@ def is_commutable(city: str | None, profile: Profile, gaz: Gazetteer) -> bool:
 
 def unclear_facts(facts: dict[str, Any]) -> bool:
     """A fact a removal rule depends on could not be read from the posting."""
-    if facts.get("open_to_japan_resident") == "unclear" or facts.get("employment") == "unclear":
+    if (
+        facts.get("open_to_japan_resident") == "unclear"
+        or facts.get("employment") == "unclear"
+    ):
         return True
-    return facts.get("work_mode") in ("onsite", "hybrid") and not facts.get("office_city")
+    return facts.get("work_mode") in ("onsite", "hybrid") and not facts.get(
+        "office_city"
+    )

@@ -49,7 +49,9 @@ class GenerationAborted(Exception):
 
 class Overlap(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    time_zone: str = Field(description="IANA name or abbreviation, e.g. America/New_York, PST, UTC+1")
+    time_zone: str = Field(
+        description="IANA name or abbreviation, e.g. America/New_York, PST, UTC+1"
+    )
     start_hour: float = Field(ge=0, le=24)
     end_hour: float = Field(ge=0, le=24)
 
@@ -65,7 +67,9 @@ class Facts(BaseModel):
     model_config = ConfigDict(extra="forbid")
     open_to_japan_resident: Literal["yes", "no", "unclear"]
     japanese: Literal["required", "plus", "not_mentioned"]
-    employment: Literal["payroll", "employer_of_record", "contract", "freelance", "dispatch", "unclear"]
+    employment: Literal[
+        "payroll", "employer_of_record", "contract", "freelance", "dispatch", "unclear"
+    ]
     work_mode: Literal["remote", "hybrid", "onsite"]
     office_city: str | None
     office_days_per_week: float | None
@@ -127,19 +131,31 @@ class LLM:
         self._model = settings["model"]
         self._structured = bool(settings["structured_output"])
         self._client = httpx.Client(timeout=float(settings["timeout_s"]))
-        self._retry_waits_s = [float(s) for s in settings.get("retry_waits_s", [30, 120, 300])]
+        self._retry_waits_s = [
+            float(s) for s in settings.get("retry_waits_s", [30, 120, 300])
+        ]
         self._conn = conn
 
     def close(self) -> None:
         self._client.close()
 
-    def chat_json(self, kind: str, job_id: int | None, messages: list[dict[str, str]], schema: type[T]) -> T:
+    def chat_json(
+        self,
+        kind: str,
+        job_id: int | None,
+        messages: list[dict[str, str]],
+        schema: type[T],
+    ) -> T:
         """One call, validated. An invalid reply gets one retry with the error added to the prompt."""
         response_format = None
         if self._structured:
             response_format = {
                 "type": "json_schema",
-                "json_schema": {"name": schema.__name__, "schema": schema.model_json_schema(), "strict": True},
+                "json_schema": {
+                    "name": schema.__name__,
+                    "schema": schema.model_json_schema(),
+                    "strict": True,
+                },
             }
         messages = list(messages)
         for attempt in (1, 2):
@@ -152,15 +168,24 @@ class LLM:
                     raise InvalidOutput(str(exc)[:500]) from exc
                 messages += [
                     {"role": "assistant", "content": reply},
-                    {"role": "user", "content": f"That reply was invalid:\n{exc}\nReply again with only the corrected JSON object."},
+                    {
+                        "role": "user",
+                        "content": f"That reply was invalid:\n{exc}\nReply again with only the corrected JSON object.",
+                    },
                 ]
         raise AssertionError("unreachable")
 
-    def chat_text(self, kind: str, job_id: int | None, messages: list[dict[str, str]]) -> str:
+    def chat_text(
+        self, kind: str, job_id: int | None, messages: list[dict[str, str]]
+    ) -> str:
         return self._call(kind, job_id, messages, None).strip()
 
     def _call(
-        self, kind: str, job_id: int | None, messages: list[dict[str, str]], response_format: dict | None
+        self,
+        kind: str,
+        job_id: int | None,
+        messages: list[dict[str, str]],
+        response_format: dict | None,
     ) -> str:
         """One request, retried after waits when the server fails. A crashed engine restarts on the
         next request, so a single failure costs a short wait, not the night."""
@@ -175,13 +200,21 @@ class LLM:
             except GenerationAborted as exc:
                 if aborted:
                     raise
-                aborted = True  # a loop is not certain to repeat: one more try straight away
+                aborted = (
+                    True  # a loop is not certain to repeat: one more try straight away
+                )
                 log.warning("model looped on this request, trying once more: %s", exc)
             except LLMError as exc:
                 if attempt == attempts:
                     raise
                 wait = self._retry_waits_s[attempt - 1]
-                log.warning("model call failed (attempt %d of %d), retrying in %gs: %s", attempt, attempts, wait, exc)
+                log.warning(
+                    "model call failed (attempt %d of %d), retrying in %gs: %s",
+                    attempt,
+                    attempts,
+                    wait,
+                    exc,
+                )
                 time.sleep(wait)
         raise AssertionError("unreachable")
 
@@ -195,7 +228,9 @@ class LLM:
             raise LLMError(message) from exc
         seconds = time.monotonic() - started
         if resp.status_code != 200:
-            message = f"model server answered HTTP {resp.status_code}: {resp.text[:300]}"
+            message = (
+                f"model server answered HTTP {resp.status_code}: {resp.text[:300]}"
+            )
             self._log(kind, job_id, seconds, error=message)
             if 400 <= resp.status_code < 500:
                 raise RequestRejected(message)
@@ -205,7 +240,9 @@ class LLM:
         self._log(kind, job_id, seconds)
         return resp.json()["choices"][0]["message"].get("content") or ""
 
-    def _log(self, kind: str, job_id: int | None, seconds: float, *, error: str | None = None) -> None:
+    def _log(
+        self, kind: str, job_id: int | None, seconds: float, *, error: str | None = None
+    ) -> None:
         self._last_log_id = self._conn.execute(
             "INSERT INTO llm_log (kind, job_id, seconds, ok, at, error) VALUES (?, ?, ?, ?, ?, ?)",
             (kind, job_id, seconds, int(error is None), db.utc_now(), error),
@@ -215,7 +252,8 @@ class LLM:
         """The last call answered, but not with what was asked for: log it as a failure."""
         reason = " ".join(str(exc).split())[:300]
         self._conn.execute(
-            "UPDATE llm_log SET ok = 0, error = ? WHERE id = ?", (f"invalid reply: {reason}", self._last_log_id)
+            "UPDATE llm_log SET ok = 0, error = ? WHERE id = ?",
+            (f"invalid reply: {reason}", self._last_log_id),
         )
 
 
@@ -248,14 +286,24 @@ def _heading(line: str) -> str | None:
     stripped = line.strip()
     if stripped.startswith("#"):
         return stripped.lstrip("#").strip()
-    if not stripped or _BULLET.match(line) or len(stripped.split()) > _MAX_HEADING_WORDS:
+    if (
+        not stripped
+        or _BULLET.match(line)
+        or len(stripped.split()) > _MAX_HEADING_WORDS
+    ):
         return None
-    if stripped.endswith(":") or (stripped.isupper() and any(c.isalpha() for c in stripped)):
+    if stripped.endswith(":") or (
+        stripped.isupper() and any(c.isalpha() for c in stripped)
+    ):
         return stripped.rstrip(":").strip()
     # A short capitalized line on its own, such as a bold "Salary" or "About Canonical", starts a section.
     # Reading a stray short line as a heading is harmless: only filler headings cause anything to be dropped.
     words = stripped.split()
-    if len(words) <= _MAX_SHORT_HEADING_WORDS and stripped[0].isupper() and not stripped.endswith((".", ",", ";", "!", "?")):
+    if (
+        len(words) <= _MAX_SHORT_HEADING_WORDS
+        and stripped[0].isupper()
+        and not stripped.endswith((".", ",", ";", "!", "?"))
+    ):
         return stripped
     return None
 
@@ -312,7 +360,11 @@ def load_posting(conn: sqlite3.Connection, job_id: int) -> dict[str, Any]:
 
 def format_posting(posting: dict[str, Any], cap: int) -> str:
     """Title, company, location and source fields untouched, then the trimmed description."""
-    fields = {k: v for k, v in (posting.get("source_fields") or {}).items() if v not in (None, "", [], {})}
+    fields = {
+        k: v
+        for k, v in (posting.get("source_fields") or {}).items()
+        if v not in (None, "", [], {})
+    }
     header = [
         f"Title: {posting['title']}",
         f"Company: {posting.get('company') or 'not given'}",
@@ -320,7 +372,9 @@ def format_posting(posting: dict[str, Any], cap: int) -> str:
     ]
     if fields:
         header.append(f"Source fields: {json.dumps(fields, ensure_ascii=False)}")
-    body = trim_description(posting.get("description"), cap, posting.get("company") or "")
+    body = trim_description(
+        posting.get("description"), cap, posting.get("company") or ""
+    )
     return "\n".join(header) + "\n\n" + body
 
 
@@ -331,10 +385,17 @@ def posting_for_prompt(conn: sqlite3.Connection, job_id: int, cap: int) -> str:
 # --- extraction -----------------------------------------------------------------------
 
 
-def extract_posting(llm: LLM, cfg: Config, posting: dict[str, Any], job_id: int | None = None) -> Facts:
+def extract_posting(
+    llm: LLM, cfg: Config, posting: dict[str, Any], job_id: int | None = None
+) -> Facts:
     text = format_posting(posting, cap=int(cfg.llm["input_cap_chars"]))
-    messages = [{"role": "system", "content": EXTRACT_SYSTEM}, {"role": "user", "content": text}]
-    return drop_unsupported_numbers(llm.chat_json("extract", job_id, messages, Facts), text)
+    messages = [
+        {"role": "system", "content": EXTRACT_SYSTEM},
+        {"role": "user", "content": text},
+    ]
+    return drop_unsupported_numbers(
+        llm.chat_json("extract", job_id, messages, Facts), text
+    )
 
 
 # --- checking the model's numbers against the posting ------------------------------------
@@ -342,7 +403,16 @@ def extract_posting(llm: LLM, cfg: Config, posting: dict[str, Any], job_id: int 
 _NUMBER = re.compile(r"(\d[\d,]*(?:\.\d+)?)\s*(k|K|千|万|m|M|million|mil)?(?![a-zA-Z])")
 _MULTIPLIERS = {"k": 1e3, "千": 1e3, "万": 1e4, "m": 1e6, "million": 1e6, "mil": 1e6}
 _NUMBER_WORDS = {
-    "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
+    "one": 1,
+    "two": 2,
+    "three": 3,
+    "four": 4,
+    "five": 5,
+    "six": 6,
+    "seven": 7,
+    "eight": 8,
+    "nine": 9,
+    "ten": 10,
 }
 
 
@@ -355,12 +425,18 @@ def numbers_in(text: str) -> list[float]:
         except ValueError:
             continue
         values.append(value * _MULTIPLIERS.get((suffix or "").lower(), 1.0))
-    values += [n for word, n in _NUMBER_WORDS.items() if re.search(rf"\b{word}\b", text, re.IGNORECASE)]
+    values += [
+        n
+        for word, n in _NUMBER_WORDS.items()
+        if re.search(rf"\b{word}\b", text, re.IGNORECASE)
+    ]
     return values
 
 
 def _written(value: float | None, numbers: list[float]) -> bool:
-    return value is not None and any(abs(value - n) <= 0.01 * max(abs(value), 1.0) for n in numbers)
+    return value is not None and any(
+        abs(value - n) <= 0.01 * max(abs(value), 1.0) for n in numbers
+    )
 
 
 def drop_unsupported_numbers(facts: Facts, posting_text: str) -> Facts:
@@ -372,10 +448,17 @@ def drop_unsupported_numbers(facts: Facts, posting_text: str) -> Facts:
     numbers = numbers_in(posting_text)
     update: dict[str, Any] = {}
     if not (_written(facts.pay_min, numbers) or _written(facts.pay_max, numbers)):
-        update |= {"pay_min": None, "pay_max": None, "pay_currency": None, "pay_period": None}
+        update |= {
+            "pay_min": None,
+            "pay_max": None,
+            "pay_currency": None,
+            "pay_period": None,
+        }
     if facts.years_required is not None and not _written(facts.years_required, numbers):
         update["years_required"] = None
-    if facts.office_days_per_week is not None and not _written(facts.office_days_per_week, numbers):
+    if facts.office_days_per_week is not None and not _written(
+        facts.office_days_per_week, numbers
+    ):
         update["office_days_per_week"] = None
     return facts.model_copy(update=update) if update else facts
 

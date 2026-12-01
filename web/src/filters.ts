@@ -9,7 +9,13 @@ export type FilterState = Schemas["FilterState"];
 
 /** The query with one option flipped. The filter's key then lists every option that is on; with none
  * on, it holds one empty value, so the API does not fall back to the defaults. */
-export function toggled(filter: FilterState, option: string, query: LocationQuery): LocationQueryRaw {
-  const on = filter.options.filter((o) => o.on !== (o.key === option)).map((o) => o.key);
+export function toggled(
+  filter: FilterState,
+  option: string,
+  query: LocationQuery,
+): LocationQueryRaw {
+  const on = filter.options
+    .filter((o) => o.on !== (o.key === option))
+    .map((o) => o.key);
   return { ...query, [filter.key]: on.length ? on : [""] };
 }

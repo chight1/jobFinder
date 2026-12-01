@@ -18,7 +18,9 @@ def alive(pid: int) -> bool:
     if sys.platform == "win32":
         return _alive_windows(pid)
     try:
-        os.kill(pid, 0)  # signal 0 only checks; on Windows os.kill would end the process instead
+        os.kill(
+            pid, 0
+        )  # signal 0 only checks; on Windows os.kill would end the process instead
     except ProcessLookupError:
         return False
     except PermissionError:
@@ -32,10 +34,15 @@ def _alive_windows(pid: int) -> bool:
     kernel32 = ctypes.windll.kernel32
     handle = kernel32.OpenProcess(_QUERY_LIMITED_INFORMATION, False, pid)
     if not handle:
-        return kernel32.GetLastError() == _ACCESS_DENIED  # running, just not ours to open
+        return (
+            kernel32.GetLastError() == _ACCESS_DENIED
+        )  # running, just not ours to open
     try:
         code = ctypes.c_ulong()
-        return bool(kernel32.GetExitCodeProcess(handle, ctypes.byref(code))) and code.value == _STILL_ACTIVE
+        return (
+            bool(kernel32.GetExitCodeProcess(handle, ctypes.byref(code)))
+            and code.value == _STILL_ACTIVE
+        )
     finally:
         kernel32.CloseHandle(handle)
 
@@ -43,14 +50,20 @@ def _alive_windows(pid: int) -> bool:
 def end(pid: int) -> None:
     """End a process at once; it gets no chance to finish what it is doing."""
     try:
-        os.kill(pid, signal.SIGTERM if sys.platform == "win32" else signal.SIGKILL)  # TerminateProcess on Windows
+        os.kill(
+            pid, signal.SIGTERM if sys.platform == "win32" else signal.SIGKILL
+        )  # TerminateProcess on Windows
     except OSError:
         pass  # it had already exited
 
 
 def start_detached(args: list[str], cwd: Path) -> None:
     """Start a process with no window that keeps running after this one exits."""
-    quiet = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
+    quiet = {
+        "stdin": subprocess.DEVNULL,
+        "stdout": subprocess.DEVNULL,
+        "stderr": subprocess.DEVNULL,
+    }
     if sys.platform == "win32":
         flags = subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP
         subprocess.Popen(args, cwd=cwd, creationflags=flags, **quiet)
