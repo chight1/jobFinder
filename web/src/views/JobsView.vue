@@ -5,6 +5,7 @@ import { announce } from "../announce";
 import { api, type JobList, type JobsQuery } from "../api/client";
 import type { Undo } from "../cardButtons";
 import CardButtons from "../components/CardButtons.vue";
+import CopyLinks from "../components/CopyLinks.vue";
 import FilterBar from "../components/FilterBar.vue";
 import JobTile from "../components/JobTile.vue";
 import UndoBar from "../components/UndoBar.vue";
@@ -105,21 +106,6 @@ async function poll() {
 timer = window.setTimeout(poll, POLL_MS);
 onUnmounted(() => window.clearTimeout(timer));
 
-// The first three postings' links, one per line, to paste somewhere in one go.
-const TOP_LINKS = 3;
-const copiedTop = ref(false);
-async function copyTopLinks() {
-  const urls = (list.value?.jobs ?? []).slice(0, TOP_LINKS).map((job) => job.url);
-  try {
-    await navigator.clipboard.writeText(urls.join("\n"));
-    copiedTop.value = true;
-    announce(`Copied ${urls.length} ${urls.length === 1 ? "link" : "links"}`);
-    setTimeout(() => (copiedTop.value = false), 1500);
-  } catch {
-    announce("Could not copy the links");
-  }
-}
-
 const withoutSkill = () => {
   const { skill: _, ...rest } = route.query;
   return { query: rest };
@@ -155,9 +141,7 @@ const withoutSkill = () => {
               @click="sortBy(option.key)"
             >{{ option.label }}</button>
           </div>
-          <button type="button" :disabled="!list?.jobs.length" @click="copyTopLinks">
-            {{ copiedTop ? "Copied" : `Copy top ${TOP_LINKS} links` }}
-          </button>
+          <CopyLinks :urls="list?.jobs.map((job) => job.url) ?? []" />
         </div>
       </header>
 

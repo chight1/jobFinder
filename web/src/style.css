@@ -316,6 +316,32 @@ main:has(.jobs-layout) { max-width: 1220px; }
 .results-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; }
 .results-bar h1 { font-size: var(--big); margin: 8px 0; }
 .results-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+/* A button with a menu beside it: the main part acts, the arrow picks how. The pick has a check. */
+.split-button { position: relative; display: inline-flex; }
+.split-button > button:first-child { border-radius: var(--radius) 0 0 var(--radius); }
+.split-arrow { margin-left: -1px; padding: 0 8px; border-radius: 0 var(--radius) var(--radius) 0; }
+.split-button button:hover { position: relative; }  /* its edge shows over the neighbor's */
+.menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  min-width: 160px;
+  padding: 4px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.menu > button { text-align: left; background: none; border-color: transparent; }
+.menu > button:hover, .menu > button:focus-visible { background: var(--raised); }
+.menu > button::before { content: ""; display: inline-block; width: 1.25em; }
+.menu > button[aria-checked="true"]::before { content: "✓"; }
+.menu-custom { display: flex; gap: 4px; margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--line-soft); }
+.menu-custom input { width: 0; flex: 1; }
+.menu-custom input.chosen { border-color: var(--text); }
 @media (max-width: 900px) {
   .jobs-layout { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .filter-rail { position: static; max-height: none; padding-top: 0; }
