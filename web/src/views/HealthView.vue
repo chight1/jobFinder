@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { onUnmounted, ref } from "vue";
+import { ref } from "vue";
 import { api, type Health, type ModelWorker } from "../api/client";
+import { onShownAgain, pollWhileShown } from "../shown";
 
 // How each source and the model are doing, and the last backup. "Back up now" and "turn back on"
 // act in place; a backup commits and pushes the data, so it can take a few seconds. The model
@@ -53,7 +54,6 @@ const STATE_NAMES = {
   stopped: "Stopped",
 };
 
-let timer: number | undefined;
 async function pollWorker() {
   try {
     const { data } = await api.GET("/model");
@@ -62,10 +62,13 @@ async function pollWorker() {
   } catch {
     // The server is down or restarting; the next check tries again.
   }
-  timer = window.setTimeout(pollWorker, POLL_MS);
 }
 pollWorker();
-onUnmounted(() => window.clearTimeout(timer));
+pollWhileShown(pollWorker, POLL_MS);
+onShownAgain(() => {
+  load();
+  pollWorker();
+});
 
 const CONTROLS = {
   pause: () => api.POST("/model/pause"),

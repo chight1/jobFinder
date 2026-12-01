@@ -127,6 +127,12 @@ main {
   padding: 16px;
 }
 
+/* A top-bar page while another is shown (KeptPage): not drawn and no height, but the browser keeps
+   its layout, so showing it again costs almost nothing. */
+.kept-page.hidden {
+  content-visibility: hidden;
+}
+
 .view-head {
   display: flex;
   align-items: center;
@@ -559,7 +565,7 @@ input::placeholder {
 }
 
 /* The jobs page: a filter rail beside the list. The page widens by the rail, so the cards keep their width. */
-main:has(.jobs-layout) {
+main:has(.kept-page:not(.hidden) .jobs-layout) {
   max-width: 1220px;
 }
 .jobs-layout {

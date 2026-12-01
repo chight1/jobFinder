@@ -2,6 +2,7 @@
 import { ref } from "vue";
 import { announce } from "../announce";
 import { api, type BlacklistEntry } from "../api/client";
+import { onShownAgain } from "../shown";
 
 // Employers blacklisted from a job card. Removing one brings its jobs back where they were.
 const entries = ref<BlacklistEntry[] | null>(null);
@@ -18,6 +19,7 @@ async function load() {
   }
 }
 load();
+onShownAgain(load);
 
 async function remove(entry: BlacklistEntry) {
   busy.value = entry.company_norm;
