@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import dataclasses
+
 import pytest
 
 from jobfinder import score
@@ -178,3 +180,15 @@ def test_score_weights_follow_config(cfg, gaz):
     facts = UNICORN | {"pay_min": None, "pay_max": None}
     expected = 100 * (0.40 * 0.4 + 0.20 + 0.20 + 0.10 + 0.10)
     assert score.score_job(facts, cfg, gaz).score == pytest.approx(expected, abs=0.05)
+
+
+def test_skill_levels_merges_spellings_under_one_name(profile):
+    spelled = dataclasses.replace(profile, skills={"js": 3, "golang": 2, "go": 1})
+
+    assert score.skill_levels(spelled) == {"javascript": 3, "go": 2}
+
+
+def test_skill_level_reads_through_the_merged_names(profile):
+    assert score.skill_level("JS", profile) == 3
+    assert score.skill_level("Rust", profile) == 0
+    assert score.skill_level(None, profile) is None

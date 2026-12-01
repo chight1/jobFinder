@@ -619,9 +619,18 @@ def create_api(cfg: Config, gazetteer: Callable[[], Gazetteer]) -> FastAPI:
             ids,
         ):
             probably[p["job_b"]].append(p["job_a"])
-        return [card(row, others[row["id"]], probably[row["id"]]) for row in rows]
+        levels = score.skill_levels(cfg.profile)
+        return [
+            card(row, others[row["id"]], probably[row["id"]], levels) for row in rows
+        ]
 
-    def card(row: sqlite3.Row, others: list[Link], probably_same: list[int]) -> JobCard:
+    def card(
+        row: sqlite3.Row,
+        others: list[Link],
+        probably_same: list[int],
+        levels: dict[str, int],
+    ) -> JobCard:
+        """levels is score.skill_levels, built once for the whole list."""
         facts = db.loads(row["facts"], {}) or {}
         usd = score.annual_usd(
             facts.get("pay_min"),
@@ -643,8 +652,9 @@ def create_api(cfg: Config, gazetteer: Callable[[], Gazetteer]) -> FastAPI:
             pay_usd=pay_range_usd(facts),
             pay=score.pay_text(facts, usd),
             primary_language=facts.get("primary_language"),
-            language_level=score.skill_level(facts.get("primary_language"), cfg.profile)
-            or 0,
+            language_level=levels.get(
+                score.canonical_skill(facts.get("primary_language") or ""), 0
+            ),
             years_asked=years,
             years_over=years is not None and years > cfg.profile.years_experience,
             score=row["score"],
@@ -664,7 +674,7 @@ def create_api(cfg: Config, gazetteer: Callable[[], Gazetteer]) -> FastAPI:
                 SkillChip(
                     name=s,
                     key=score.canonical_skill(s),
-                    level=score.skill_level(s, cfg.profile),
+                    level=levels.get(score.canonical_skill(s), 0),
                 )
                 for s in facts.get("stack") or []
                 if s.strip()

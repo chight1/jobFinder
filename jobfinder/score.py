@@ -126,14 +126,20 @@ def canonical_skill(name: str) -> str:
     return _SKILL_ALIASES.get(key, key)
 
 
+def skill_levels(profile: Profile) -> dict[str, int]:
+    """Each profile skill's level under its merged name. Build it once to look up many skills:
+    a lookup is then one dict read, where walking the profile per skill made a page of jobs slow."""
+    levels: dict[str, int] = {}
+    for skill, level in profile.skills.items():
+        levels.setdefault(canonical_skill(skill), level)  # the first spelling wins
+    return levels
+
+
 def skill_level(name: str | None, profile: Profile) -> int | None:
+    """One skill's level: None without a name, 0 when the profile lacks it."""
     if not name:
         return None
-    wanted = canonical_skill(name)
-    for skill, level in profile.skills.items():
-        if canonical_skill(skill) == wanted:
-            return level
-    return 0
+    return skill_levels(profile).get(canonical_skill(name), 0)
 
 
 def _stack_part(facts: dict[str, Any], profile: Profile, cfg: dict[str, Any]) -> float:
