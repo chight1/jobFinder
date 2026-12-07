@@ -617,21 +617,15 @@ def fact_rules(
     facts: dict[str, Any],
     *,
     title: str,
-    profile: Profile,
-    gaz: Gazetteer,
     restored: Iterable[str] = (),
 ) -> Removal | None:
-    """The first fact rule that removes this job. "unclear" never removes."""
+    """The first fact rule that removes this job. "unclear" never removes, and neither does where the
+    office is: work mode and office city only move the score."""
     skip = set(restored)
     evidence = facts.get("evidence") or {}
 
     if "Not open to Japan" not in skip and facts.get("open_to_japan_resident") == "no":
         return Removal("Not open to Japan", evidence.get("open_to_japan_resident", ""))
-
-    if "Can't commute" not in skip and not can_commute(facts, profile, gaz):
-        return Removal(
-            "Can't commute", f"{facts.get('work_mode')} in {facts.get('office_city')}"
-        )
 
     if "Not software" not in skip and facts.get("is_software_job") == "no":
         # The second look's quote; a job read before there was one has only its title.
@@ -644,17 +638,6 @@ def needs_japanese(facts: dict[str, Any], override: bool | None = None) -> bool:
     after fact_rules found nothing, so that list holds jobs that are targets except for the language.
     override is the job moved by hand, which wins over the model's answer."""
     return override if override is not None else facts.get("japanese") == "required"
-
-
-def can_commute(facts: dict[str, Any], profile: Profile, gaz: Gazetteer) -> bool:
-    """False only when the office is known, outside the commutable list, and not a Tokyo hybrid role."""
-    mode = facts.get("work_mode")
-    city = facts.get("office_city")
-    if mode not in ("onsite", "hybrid") or not city:
-        return True
-    if is_commutable(city, profile, gaz):
-        return True
-    return mode == "hybrid" and gaz.is_tokyo(gaz.lookup(city))
 
 
 def is_commutable(city: str | None, profile: Profile, gaz: Gazetteer) -> bool:

@@ -251,15 +251,15 @@ The model only reads postings and fills in facts. It never scores: scoring is a 
 
 Once a job has facts, these rules run in code. Each removal stores the rule's name and the model's quote in removal_rule and removal_quote.
 
-| Rule              | Removes when                                                                                                                |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Not open to Japan | open_to_japan_resident is no                                                                                                |
-| Can't commute     | work_mode is onsite or hybrid, office_city is not on the commutable list in profile.toml, and it is not a Tokyo hybrid role |
-| Not software      | is_software_job is no                                                                                                       |
+| Rule              | Removes when                 |
+| ----------------- | ---------------------------- |
+| Not open to Japan | open_to_japan_resident is no |
+| Not software      | is_software_job is no        |
 
 A job no rule removes is kept, unless japanese is required: then its stage is japanese, scored the same way and shown in the Japanese view. The language is checked last, so that view holds only jobs that are targets except for the language.
 
 - "unclear" never removes. The job stays and gets a "check" badge.
+- Where the office is never removes a job. Work mode and office city only move the location part of the score.
 - Employment type never removes a job. Dispatch to a client site is shown with a "dispatch" badge.
 - Removed jobs keep all their data. The Removed view shows the rule and the quote, and a restore button puts the job back.
 - A restored job is never removed again by the same rule.
@@ -296,13 +296,13 @@ Each kept job gets a score from 0 to 100 from a fixed formula over its facts and
 
 score = 100 × (0.40 × pay + 0.20 × location + 0.20 × stack + 0.10 × seniority + 0.10 × balance)
 
-| Part                     | Scores 1.0                                               | In between                                                                              | Scores low                           | Unknown |
-| ------------------------ | -------------------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------ | ------- |
-| Pay (yearly, US dollars) | $120k and up                                             | 0.7 at the pay floor (pay_floor_usd in profile.toml); straight lines between the points | 0 at $40k and below                  | 0.4     |
-| Location                 | remote and open to Japan, or in a commutable Kansai city | 0.5 Tokyo hybrid, 2 office days or fewer                                                | 0.3 Tokyo hybrid, 3 or more          | 0.6     |
-| Stack                    | primary language at level 3 in profile.toml              | 0.8 at level 2, 0.5 at level 1                                                          | 0.3 not in the profile               | 0.6     |
-| Seniority                | years asked at or under the candidate's years            | minus 0.2 per extra year asked                                                          | 0.2 for staff level and above        | 0.7     |
-| Balance                  | overlap hours inside 08:00–20:00 Japan time              | 0.5 if overlap reaches 20:00–23:00                                                      | 0.1 if any overlap falls 23:00–07:00 | 0.6     |
+| Part                     | Scores 1.0                                               | In between                                                                              | Scores low                                                | Unknown |
+| ------------------------ | -------------------------------------------------------- | --------------------------------------------------------------------------------------- | --------------------------------------------------------- | ------- |
+| Pay (yearly, US dollars) | $120k and up                                             | 0.7 at the pay floor (pay_floor_usd in profile.toml); straight lines between the points | 0 at $40k and below                                       | 0.4     |
+| Location                 | remote and open to Japan, or in a commutable Kansai city | 0.5 Tokyo hybrid, 2 office days or fewer                                                | 0.3 Tokyo hybrid, 3 or more; 0.2 a known office elsewhere | 0.6     |
+| Stack                    | primary language at level 3 in profile.toml              | 0.8 at level 2, 0.5 at level 1                                                          | 0.3 not in the profile                                    | 0.6     |
+| Seniority                | years asked at or under the candidate's years            | minus 0.2 per extra year asked                                                          | 0.2 for staff level and above                             | 0.7     |
+| Balance                  | overlap hours inside 08:00–20:00 Japan time              | 0.5 if overlap reaches 20:00–23:00                                                      | 0.1 if any overlap falls 23:00–07:00                      | 0.6     |
 
 - **Pay conversion:** monthly × 12, hourly × 2,000, then a currency table in config.toml, updated by hand. A range uses its midpoint.
 - **Balance adjustments:** heavy overtime multiplies balance by 0.5, on-call duty by 0.8.

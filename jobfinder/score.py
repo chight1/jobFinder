@@ -80,7 +80,9 @@ def _location_part(
         if days is not None and days <= cfg["max_few_days"]:
             return cfg["tokyo_hybrid_few_days"]
         return cfg["tokyo_hybrid_many_days"]
-    return cfg["unknown"]
+    # A known office the candidate cannot commute to: the job stays in the list, at the bottom of
+    # this part. An office nobody named scores "unknown" above, which is better than a known far one.
+    return cfg["office_elsewhere"]
 
 
 # --- stack ----------------------------------------------------------------------------
@@ -378,9 +380,7 @@ def apply_facts(
         "SELECT title FROM sightings WHERE id = ?", (job["primary_sighting_id"],)
     ).fetchone()["title"]
     if job["stage"] != "extract_failed":
-        removal = fact_rules(
-            facts, title=title, profile=cfg.profile, gaz=gaz, restored=restored
-        )
+        removal = fact_rules(facts, title=title, restored=restored)
         if removal:
             conn.execute(
                 "UPDATE jobs SET stage = 'removed', removal_rule = ?, removal_quote = ?, score = NULL "
