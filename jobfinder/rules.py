@@ -634,7 +634,8 @@ def fact_rules(
         )
 
     if "Not software" not in skip and facts.get("is_software_job") == "no":
-        return Removal("Not software", title)
+        # The second look's quote; a job read before there was one has only its title.
+        return Removal("Not software", evidence.get("is_software_job") or title)
     return None
 
 

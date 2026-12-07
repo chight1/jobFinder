@@ -283,6 +283,21 @@ def test_fact_rules(change, rule, gaz, profile):
     assert (removal.rule if removal else None) == rule
 
 
+def test_not_software_removal_quotes_the_second_look(gaz, profile):
+    facts = FACTS | {"is_software_job": "no"}
+    quoted = facts | {
+        "evidence": FACTS["evidence"] | {"is_software_job": "Run customer workshops."}
+    }
+
+    def quote(job_facts):
+        return rules.fact_rules(
+            job_facts, title="Solutions Engineer", profile=profile, gaz=gaz
+        ).quote
+
+    assert quote(quoted) == "Run customer workshops."
+    assert quote(facts) == "Solutions Engineer"  # read before the second look existed
+
+
 def test_restored_rule_never_removes_again(gaz, profile):
     facts = FACTS | {"is_software_job": "no"}
     assert (

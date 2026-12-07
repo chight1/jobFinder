@@ -215,3 +215,68 @@ def test_facts_schema_rejects_unknown_values():
         llm.Facts.model_validate(GOOD_FACTS | {"employment": "permanent"})
     with pytest.raises(ValidationError):
         llm.Facts.model_validate(GOOD_FACTS | {"extra_field": 1})
+
+
+# --- the second look at "not software" ---
+
+SUPPORT_POSTING = {
+    "title": "Solutions Engineer",
+    "company": "Acme",
+    "location": "Remote",
+    "description": "<p>Run customer workshops. Write Python connectors for client systems.</p>",
+}
+NOT_SOFTWARE = json.dumps(GOOD_FACTS | {"is_software_job": "no"})
+
+
+def _model_answering(cfg, conn, *replies: str) -> tuple[llm.LLM, list[dict]]:
+    """A client whose server gives each reply in turn, and the requests that server received."""
+    answers = iter(replies)
+    requests: list[dict] = []
+
+    def server(request: httpx.Request) -> httpx.Response:
+        requests.append(json.loads(request.content))
+        return httpx.Response(
+            200, json={"choices": [{"message": {"content": next(answers)}}]}
+        )
+
+    client = llm.LLM(cfg, conn)
+    client._client = httpx.Client(transport=httpx.MockTransport(server))
+    return client, requests
+
+
+def test_not_software_is_asked_a_second_time_in_the_same_conversation(cfg, conn):
+    quote = "Write Python connectors for client systems."
+    second = json.dumps({"is_software_job": "yes", "quote": quote})
+    client, requests = _model_answering(cfg, conn, NOT_SOFTWARE, second)
+
+    facts = llm.extract_posting(client, cfg, SUPPORT_POSTING)
+
+    assert facts.is_software_job == "yes"  # the second answer stands
+    assert facts.evidence.is_software_job == quote
+    first_ask, second_ask = (request["messages"] for request in requests)
+    assert second_ask[: len(first_ask)] == first_ask  # the posting is not sent anew
+    assert [message["role"] for message in second_ask[-2:]] == ["assistant", "user"]
+    assert second_ask[-1]["content"] == llm.SOFTWARE_SECOND_LOOK
+
+
+def test_not_software_twice_stays_and_keeps_its_quote(cfg, conn):
+    second = json.dumps({"is_software_job": "no", "quote": "Run customer workshops."})
+    client, _ = _model_answering(cfg, conn, NOT_SOFTWARE, second)
+
+    facts = llm.extract_posting(client, cfg, SUPPORT_POSTING)
+
+    assert facts.is_software_job == "no"
+    assert facts.evidence.is_software_job == "Run customer workshops."
+
+
+def test_a_software_job_is_not_asked_about_again(cfg, conn):
+    client, requests = _model_answering(cfg, conn, json.dumps(GOOD_FACTS))
+
+    assert llm.extract_posting(client, cfg, SUPPORT_POSTING).is_software_job == "yes"
+    assert len(requests) == 1
+
+
+def test_an_unreadable_second_answer_keeps_the_job(cfg, conn):
+    client, _ = _model_answering(cfg, conn, NOT_SOFTWARE, "maybe?", "still unsure")
+
+    assert llm.extract_posting(client, cfg, SUPPORT_POSTING).is_software_job == "yes"
