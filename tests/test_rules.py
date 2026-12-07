@@ -173,6 +173,23 @@ def test_english_posting_mentioning_japanese_kept(gaz):
 
 
 @pytest.mark.parametrize(
+    ("title", "removed"),
+    [
+        ("Senior Project Manager", True),
+        ("Technical Program Manager", True),
+        ("Software Engineer / Project Manager", True),  # the title alone decides
+        ("PROJECT MANAGERS, SDK Delivery", True),
+        ("Product Manager", False),
+        ("Engineering Manager", False),
+        ("Programmer", False),
+    ],
+)
+def test_project_manager_rule(title, removed, gaz):
+    removal = rules.code_rules(title=title, location="", description_text="", gaz=gaz)
+    assert (removal is not None and removal.rule == "project manager") is removed
+
+
+@pytest.mark.parametrize(
     "title", ["Contract React Developer", "[Freelance] Java Engineer"]
 )
 def test_employment_type_never_removes(title, gaz):
