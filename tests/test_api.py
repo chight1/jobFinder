@@ -196,16 +196,16 @@ def test_recently_changed_puts_the_last_job_changed_first(client, conn):
 
 def test_restore_judges_a_read_job_again(client, conn):
     conn.execute(
-        "UPDATE jobs SET stage = 'removed', removal_rule = 'Not payroll', removal_quote = 'Contract', "
-        "facts = json_set(facts, '$.employment', 'contract') WHERE id = 1"
+        "UPDATE jobs SET stage = 'removed', removal_rule = 'Not software', removal_quote = 'Backend Engineer', "
+        "facts = json_set(facts, '$.is_software_job', 'no') WHERE id = 1"
     )
     assert titles(client) == []  # the plain table shows kept jobs only
-    removed = client.get("/api/jobs", params={"removed": ["Not payroll"]}).json()
-    assert [j["removal_rule"] for j in removed["jobs"]] == ["Not payroll"]
+    removed = client.get("/api/jobs", params={"removed": ["Not software"]}).json()
+    assert [j["removal_rule"] for j in removed["jobs"]] == ["Not software"]
     rules = next(f for f in removed["filters"] if f["key"] == "removed")["options"]
     assert [(o["key"], o["on"]) for o in rules] == [
         ("kept", False),
-        ("Not payroll", True),
+        ("Not software", True),
     ]  # one option per rule
 
     assert (
@@ -301,12 +301,12 @@ def test_a_job_requiring_japanese_is_left_out_unless_asked_for(client, conn, cfg
     # Japanese is checked last: a job another rule removes is just removed
     conn.execute(
         "UPDATE jobs SET facts = ? WHERE id = 1",
-        (json.dumps(facts | {"employment": "contract"}),),
+        (json.dumps(facts | {"is_software_job": "no"}),),
     )
     score.rescore_all(conn, cfg, gaz)
     assert tuple(
         conn.execute("SELECT stage, removal_rule FROM jobs WHERE id = 1").fetchone()
-    ) == ("removed", "Not payroll")
+    ) == ("removed", "Not software")
 
 
 def test_moving_a_job_between_the_lists_by_hand(client, conn, cfg, gaz):

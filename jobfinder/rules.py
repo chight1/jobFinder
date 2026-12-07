@@ -504,9 +504,6 @@ def looks_like_role(text: str) -> bool:
     return bool(_SOFTWARE.search(text) or _NON_SOFTWARE.search(text))
 
 
-_CONTRACT_FIELD = re.compile(r"contract|freelance|temporary|\btemp\b", re.IGNORECASE)
-_PERMANENT_FIELD = re.compile(r"full[- ]?time|permanent|regular", re.IGNORECASE)
-_CONTRACT_TITLE = re.compile(r"^\W*(contract|freelance)\b", re.IGNORECASE)
 _JAPANESE_CHAR = re.compile(r"[぀-ゟ゠-ヿｦ-ﾝ㐀-䶿一-鿿]")
 JAPANESE_SHARE = 0.30
 
@@ -528,7 +525,6 @@ def code_rules(
     title: str,
     location: str,
     description_text: str,
-    fields: dict[str, Any],
     gaz: Gazetteer,
 ) -> Removal | None:
     """The first code rule that clearly removes this posting, or None."""
@@ -537,12 +533,6 @@ def code_rules(
 
     if _NON_SOFTWARE.search(title) and not _SOFTWARE.search(title):
         return Removal("not software", title)
-
-    employment = str(fields.get("employment_type") or "")
-    if _CONTRACT_FIELD.search(employment) and not _PERMANENT_FIELD.search(employment):
-        return Removal("contract", employment)
-    if _CONTRACT_TITLE.search(title):
-        return Removal("contract", title)
     return None
 
 
@@ -630,12 +620,6 @@ def fact_rules(
 
     if "Not open to Japan" not in skip and facts.get("open_to_japan_resident") == "no":
         return Removal("Not open to Japan", evidence.get("open_to_japan_resident", ""))
-
-    if "Not payroll" not in skip and facts.get("employment") in (
-        "contract",
-        "freelance",
-    ):
-        return Removal("Not payroll", evidence.get("employment", ""))
 
     if "Can't commute" not in skip and not can_commute(facts, profile, gaz):
         return Removal(
