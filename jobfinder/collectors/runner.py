@@ -309,7 +309,6 @@ class Runner:
             title=summary.title,
             location=summary.location,
             description_text=to_text(summary.description),
-            fields=summary.fields,
             gaz=self.s.gaz,
         )
 

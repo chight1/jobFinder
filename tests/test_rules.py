@@ -134,9 +134,7 @@ def test_kanji_places_beyond_japan(location, expected, kanji_gaz):
     ],
 )
 def test_title_rule(title, removed, gaz):
-    removal = rules.code_rules(
-        title=title, location="", description_text="", fields={}, gaz=gaz
-    )
+    removal = rules.code_rules(title=title, location="", description_text="", gaz=gaz)
     assert (removal is not None and removal.rule == "not software") is removed
 
 
@@ -146,9 +144,7 @@ def test_japanese_posting_queues_behind_every_english_one(gaz, profile):
         + " React TypeScript"
     )
     assert (
-        rules.code_rules(
-            title="Engineer", location="", description_text=text, fields={}, gaz=gaz
-        )
+        rules.code_rules(title="Engineer", location="", description_text=text, gaz=gaz)
         is None
     )
     best = {
@@ -171,35 +167,18 @@ def test_english_posting_mentioning_japanese_kept(gaz):
         "We build payments software. Japanese (JLPT N2) is a plus. 日本語 welcome. " * 5
     )
     assert (
-        rules.code_rules(
-            title="Engineer", location="", description_text=text, fields={}, gaz=gaz
-        )
+        rules.code_rules(title="Engineer", location="", description_text=text, gaz=gaz)
         is None
     )
 
 
 @pytest.mark.parametrize(
-    ("fields", "title", "removed"),
-    [
-        ({"employment_type": "Contract"}, "Engineer", True),
-        ({"employment_type": "Freelance"}, "Engineer", True),
-        ({"employment_type": "Temporary"}, "Engineer", True),
-        ({"employment_type": "Full-time"}, "Engineer", False),
-        (
-            {"employment_type": "Full-time, Contract"},
-            "Engineer",
-            False,
-        ),  # not a clear case
-        ({}, "Contract React Developer", True),
-        ({}, "[Freelance] Java Engineer", True),
-        ({}, "Engineer (contract to hire)", False),
-    ],
+    "title", ["Contract React Developer", "[Freelance] Java Engineer"]
 )
-def test_contract_rule(fields, title, removed, gaz):
-    removal = rules.code_rules(
-        title=title, location="", description_text="", fields=fields, gaz=gaz
+def test_employment_type_never_removes(title, gaz):
+    assert (
+        rules.code_rules(title=title, location="", description_text="", gaz=gaz) is None
     )
-    assert (removal is not None and removal.rule == "contract") is removed
 
 
 def test_location_removal_carries_the_text_as_quote(gaz):
@@ -207,7 +186,6 @@ def test_location_removal_carries_the_text_as_quote(gaz):
         title="Engineer",
         location="Remote - US",
         description_text="",
-        fields={},
         gaz=gaz,
     )
     assert removal == rules.Removal("location", "Remote - US")
@@ -268,7 +246,8 @@ FACTS = {
             None,
         ),  # not a removal: the job goes to the Japanese list
         ({"japanese": "plus"}, None),
-        ({"employment": "contract"}, "Not payroll"),
+        ({"employment": "contract"}, None),
+        ({"employment": "freelance"}, None),
         ({"employment": "dispatch"}, None),
         ({"employment": "unclear"}, None),
         ({"work_mode": "onsite", "office_city": "Berlin"}, "Can't commute"),
@@ -288,10 +267,10 @@ def test_fact_rules(change, rule, gaz, profile):
 
 
 def test_restored_rule_never_removes_again(gaz, profile):
-    facts = FACTS | {"employment": "contract"}
+    facts = FACTS | {"is_software_job": "no"}
     assert (
         rules.fact_rules(
-            facts, title="Engineer", profile=profile, gaz=gaz, restored=["Not payroll"]
+            facts, title="Engineer", profile=profile, gaz=gaz, restored=["Not software"]
         )
         is None
     )

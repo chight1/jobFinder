@@ -187,7 +187,7 @@ These run on every new sighting, before any detail fetch when the list already h
 
 Language never removes a job: jobs that require Japanese are the backup list (see Removal after extraction).
 
-**Employment type.** Remove, rule "contract", when the source's own structured field says contract, freelance or temporary (for example Lever's commitment field), or the title starts with "Contract" or "Freelance".
+Employment type never removes a job either: contract and freelance postings stay and show their employment on the card.
 
 **Blacklisted employer.** Remove, rule "blacklisted", when the employer (compared as dedupe compares companies: lower case, legal suffixes gone) is on the blacklist. A job card's Blacklist button adds its employer and hides that employer's stored jobs at once; the Blacklist page lists the employers with how many jobs each hides, and Remove brings the jobs back where they were: a job the model has read is judged again from its facts, one it never read goes to the model queue.
 
@@ -248,14 +248,13 @@ Once a job has facts, these rules run in code. Each removal stores the rule's na
 | Rule              | Removes when                                                                                                                |
 | ----------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | Not open to Japan | open_to_japan_resident is no                                                                                                |
-| Not payroll       | employment is contract or freelance                                                                                         |
 | Can't commute     | work_mode is onsite or hybrid, office_city is not on the commutable list in profile.toml, and it is not a Tokyo hybrid role |
 | Not software      | is_software_job is no                                                                                                       |
 
 A job no rule removes is kept, unless japanese is required: then its stage is japanese, scored the same way and shown in the Japanese view. The language is checked last, so that view holds only jobs that are targets except for the language.
 
 - "unclear" never removes. The job stays and gets a "check" badge.
-- Dispatch to a client site is still a payroll job, so it stays; it is shown with a "dispatch" badge.
+- Employment type never removes a job. Dispatch to a client site is shown with a "dispatch" badge.
 - Removed jobs keep all their data. The Removed view shows the rule and the quote, and a restore button puts the job back.
 - A restored job is never removed again by the same rule.
 
