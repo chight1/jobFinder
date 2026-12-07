@@ -48,6 +48,7 @@ remote_or_commutable = 1.0
 tokyo_hybrid_few_days = 0.5  # office_days_per_week at or under max_few_days
 tokyo_hybrid_many_days = 0.3  # also used when the day count is not stated
 max_few_days = 2
+office_elsewhere = 0.2  # a known office that is neither commutable nor a Tokyo hybrid
 unknown = 0.6
 
 [score.stack]

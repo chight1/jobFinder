@@ -131,12 +131,23 @@ def test_seniority_part(facts, part, cfg):
         ),
         ({"work_mode": "hybrid", "office_city": "Tokyo"}, 0.3),
         ({"work_mode": "hybrid", "office_city": None}, 0.6),
+        ({"work_mode": "onsite", "office_city": "Tokyo"}, 0.2),
+        ({"work_mode": "onsite", "office_city": "Berlin"}, 0.2),
     ],
 )
 def test_location_part(facts, part, cfg, gaz):
     assert score._location_part(
         facts, cfg.profile, gaz, cfg.score["location"]
     ) == pytest.approx(part)
+
+
+def test_a_known_far_office_scores_below_every_other_location(cfg, gaz):
+    def location(facts):
+        return score._location_part(facts, cfg.profile, gaz, cfg.score["location"])
+
+    far_office = location({"work_mode": "onsite", "office_city": "Berlin"})
+    assert far_office < location({"work_mode": "hybrid", "office_city": "Tokyo"})
+    assert far_office < location({"work_mode": "onsite", "office_city": None})
 
 
 UNICORN = {

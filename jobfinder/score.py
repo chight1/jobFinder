@@ -80,7 +80,9 @@ def _location_part(
         if days is not None and days <= cfg["max_few_days"]:
             return cfg["tokyo_hybrid_few_days"]
         return cfg["tokyo_hybrid_many_days"]
-    return cfg["unknown"]
+    # A known office the candidate cannot commute to: the job stays in the list, at the bottom of
+    # this part. An office nobody named scores "unknown" above, which is better than a known far one.
+    return cfg["office_elsewhere"]
 
 
 # --- stack ----------------------------------------------------------------------------

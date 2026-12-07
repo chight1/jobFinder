@@ -296,13 +296,13 @@ Each kept job gets a score from 0 to 100 from a fixed formula over its facts and
 
 score = 100 × (0.40 × pay + 0.20 × location + 0.20 × stack + 0.10 × seniority + 0.10 × balance)
 
-| Part                     | Scores 1.0                                               | In between                                                                              | Scores low                           | Unknown |
-| ------------------------ | -------------------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------ | ------- |
-| Pay (yearly, US dollars) | $120k and up                                             | 0.7 at the pay floor (pay_floor_usd in profile.toml); straight lines between the points | 0 at $40k and below                  | 0.4     |
-| Location                 | remote and open to Japan, or in a commutable Kansai city | 0.5 Tokyo hybrid, 2 office days or fewer                                                | 0.3 Tokyo hybrid, 3 or more          | 0.6     |
-| Stack                    | primary language at level 3 in profile.toml              | 0.8 at level 2, 0.5 at level 1                                                          | 0.3 not in the profile               | 0.6     |
-| Seniority                | years asked at or under the candidate's years            | minus 0.2 per extra year asked                                                          | 0.2 for staff level and above        | 0.7     |
-| Balance                  | overlap hours inside 08:00–20:00 Japan time              | 0.5 if overlap reaches 20:00–23:00                                                      | 0.1 if any overlap falls 23:00–07:00 | 0.6     |
+| Part                     | Scores 1.0                                               | In between                                                                              | Scores low                                                | Unknown |
+| ------------------------ | -------------------------------------------------------- | --------------------------------------------------------------------------------------- | --------------------------------------------------------- | ------- |
+| Pay (yearly, US dollars) | $120k and up                                             | 0.7 at the pay floor (pay_floor_usd in profile.toml); straight lines between the points | 0 at $40k and below                                       | 0.4     |
+| Location                 | remote and open to Japan, or in a commutable Kansai city | 0.5 Tokyo hybrid, 2 office days or fewer                                                | 0.3 Tokyo hybrid, 3 or more; 0.2 a known office elsewhere | 0.6     |
+| Stack                    | primary language at level 3 in profile.toml              | 0.8 at level 2, 0.5 at level 1                                                          | 0.3 not in the profile                                    | 0.6     |
+| Seniority                | years asked at or under the candidate's years            | minus 0.2 per extra year asked                                                          | 0.2 for staff level and above                             | 0.7     |
+| Balance                  | overlap hours inside 08:00–20:00 Japan time              | 0.5 if overlap reaches 20:00–23:00                                                      | 0.1 if any overlap falls 23:00–07:00                      | 0.6     |
 
 - **Pay conversion:** monthly × 12, hourly × 2,000, then a currency table in config.toml, updated by hand. A range uses its midpoint.
 - **Balance adjustments:** heavy overtime multiplies balance by 0.5, on-call duty by 0.8.
