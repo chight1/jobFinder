@@ -499,6 +499,10 @@ _SOFTWARE = re.compile(
 )
 
 
+# Managing a project or a program is not building software, whatever else the title says.
+_PROJECT_MANAGER = re.compile(r"\b(project|program)[\s-]+manager", re.IGNORECASE)
+
+
 def looks_like_role(text: str) -> bool:
     """Text that names a job, such as 'Backend Engineer' or 'Account Executive'."""
     return bool(_SOFTWARE.search(text) or _NON_SOFTWARE.search(text))
@@ -533,6 +537,9 @@ def code_rules(
 
     if _NON_SOFTWARE.search(title) and not _SOFTWARE.search(title):
         return Removal("not software", title)
+
+    if _PROJECT_MANAGER.search(title):
+        return Removal("project manager", title)
     return None
 
 

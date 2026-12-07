@@ -185,6 +185,8 @@ These run on every new sighting, before any detail fetch when the list already h
 
 **Title.** Remove, rule "not software", only when the title has a word from a non-software list (sales, account executive, recruiter, marketing, legal, finance, customer success) and none from the software list (engineer, developer, programmer, SRE, DevOps, full stack, frontend, backend, QA, data engineer). SRE is site reliability engineer; QA is quality assurance.
 
+**Project and program managers.** Remove, rule "project manager", when the title contains "project manager" or "program manager", whatever else it says: "Technical Program Manager" and "Software Engineer / Project Manager" both go.
+
 Language never removes a job: jobs that require Japanese are the backup list (see Removal after extraction).
 
 Employment type never removes a job either: contract and freelance postings stay and show their employment on the card.
