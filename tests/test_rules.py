@@ -267,45 +267,36 @@ FACTS = {
         ({"employment": "freelance"}, None),
         ({"employment": "dispatch"}, None),
         ({"employment": "unclear"}, None),
-        ({"work_mode": "onsite", "office_city": "Berlin"}, "Can't commute"),
-        ({"work_mode": "onsite", "office_city": "Tokyo"}, "Can't commute"),
+        (
+            {"work_mode": "onsite", "office_city": "Berlin"},
+            None,
+        ),  # where the office is never removes
         ({"work_mode": "hybrid", "office_city": "Tokyo"}, None),
-        ({"work_mode": "hybrid", "office_city": "Shibuya"}, None),
-        ({"work_mode": "onsite", "office_city": "Osaka"}, None),
         ({"work_mode": "onsite", "office_city": None}, None),
         ({"is_software_job": "no"}, "Not software"),
     ],
 )
-def test_fact_rules(change, rule, gaz, profile):
-    removal = rules.fact_rules(
-        FACTS | change, title="Engineer", profile=profile, gaz=gaz
-    )
+def test_fact_rules(change, rule):
+    removal = rules.fact_rules(FACTS | change, title="Engineer")
     assert (removal.rule if removal else None) == rule
 
 
-def test_not_software_removal_quotes_the_second_look(gaz, profile):
+def test_not_software_removal_quotes_the_second_look():
     facts = FACTS | {"is_software_job": "no"}
     quoted = facts | {
         "evidence": FACTS["evidence"] | {"is_software_job": "Run customer workshops."}
     }
 
     def quote(job_facts):
-        return rules.fact_rules(
-            job_facts, title="Solutions Engineer", profile=profile, gaz=gaz
-        ).quote
+        return rules.fact_rules(job_facts, title="Solutions Engineer").quote
 
     assert quote(quoted) == "Run customer workshops."
     assert quote(facts) == "Solutions Engineer"  # read before the second look existed
 
 
-def test_restored_rule_never_removes_again(gaz, profile):
+def test_restored_rule_never_removes_again():
     facts = FACTS | {"is_software_job": "no"}
-    assert (
-        rules.fact_rules(
-            facts, title="Engineer", profile=profile, gaz=gaz, restored=["Not software"]
-        )
-        is None
-    )
+    assert rules.fact_rules(facts, title="Engineer", restored=["Not software"]) is None
 
 
 def test_needs_japanese():

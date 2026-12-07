@@ -378,9 +378,7 @@ def apply_facts(
         "SELECT title FROM sightings WHERE id = ?", (job["primary_sighting_id"],)
     ).fetchone()["title"]
     if job["stage"] != "extract_failed":
-        removal = fact_rules(
-            facts, title=title, profile=cfg.profile, gaz=gaz, restored=restored
-        )
+        removal = fact_rules(facts, title=title, restored=restored)
         if removal:
             conn.execute(
                 "UPDATE jobs SET stage = 'removed', removal_rule = ?, removal_quote = ?, score = NULL "
