@@ -218,22 +218,26 @@ The model only reads postings and fills in facts. It never scores: scoring is a 
 
 **Output.** One JSON object, validated against this schema with pydantic. The schema itself is sent along when the server supports constrained output.
 
-| Field                                      | Values                                                                       |
-| ------------------------------------------ | ---------------------------------------------------------------------------- |
-| open_to_japan_resident                     | yes, no, unclear                                                             |
-| japanese                                   | required, plus, not_mentioned                                                |
-| employment                                 | payroll, employer_of_record, contract, freelance, dispatch, unclear          |
-| work_mode                                  | remote, hybrid, onsite                                                       |
-| office_city, office_days_per_week          | text and number, or null                                                     |
-| overlap                                    | time zone, start hour, end hour; or null                                     |
-| seniority                                  | junior, mid, senior, staff_plus, unclear                                     |
-| years_required                             | number or null                                                               |
-| stack, primary_language                    | list of technologies; one language or null                                   |
-| pay_min, pay_max, pay_currency, pay_period | numbers; currency code; year, month or hour; or null                         |
-| overtime                                   | none_mentioned, some, heavy                                                  |
-| on_call                                    | yes, no, not_mentioned                                                       |
-| is_software_job                            | yes, no                                                                      |
-| evidence                                   | a short quote behind each of open_to_japan_resident, japanese and employment |
+| Field                                      | Values                                                                                                                     |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| open_to_japan_resident                     | yes, no, unclear                                                                                                           |
+| japanese                                   | required, plus, not_mentioned                                                                                              |
+| employment                                 | payroll, employer_of_record, contract, freelance, dispatch, unclear                                                        |
+| work_mode                                  | remote, hybrid, onsite                                                                                                     |
+| office_city, office_days_per_week          | text and number, or null                                                                                                   |
+| overlap                                    | time zone, start hour, end hour; or null                                                                                   |
+| seniority                                  | junior, mid, senior, staff_plus, unclear                                                                                   |
+| years_required                             | number or null                                                                                                             |
+| stack, primary_language                    | list of technologies; one language or null                                                                                 |
+| pay_min, pay_max, pay_currency, pay_period | numbers; currency code; year, month or hour; or null                                                                       |
+| overtime                                   | none_mentioned, some, heavy                                                                                                |
+| on_call                                    | yes, no, not_mentioned                                                                                                     |
+| is_software_job                            | yes, no                                                                                                                    |
+| evidence                                   | a short quote behind each of open_to_japan_resident, japanese and employment; the second look adds one for is_software_job |
+
+**Software jobs.** is_software_job asks one thing: would the person spend a significant part of their time writing code, typing it or directing an AI assistant and checking the result? The duties decide, not the title or the company: a manager who still writes code is yes, one who only manages people is no, and working with software without writing it (configuring, supporting, selling, running projects) is no. Unclear duties are yes.
+
+**Second look.** A "no" hides the job, so it is asked a second time. The question follows the first answer in the same conversation, where the model has already read the posting, and asks for the exact words that decide it. The job is removed only when both answers are no; a second answer that cannot be read counts as yes. The quote is stored as evidence and becomes the removal's reason.
 
 **Validation.** Invalid JSON or a schema failure gets one retry, with the error message added to the prompt. A second failure marks the job extract_failed. It stays in the list with a "check" badge and shows on the health view.
 

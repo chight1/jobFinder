@@ -22,7 +22,8 @@ from jobfinder.text import to_text
 log = logging.getLogger(__name__)
 
 # extract-2: trimming keeps all but filler sections, and unstated numbers are cleared.
-EXTRACT_PROMPT_VERSION = "extract-2"
+# extract-3: a software job is one where the person writes code, and a "no" is asked a second time.
+EXTRACT_PROMPT_VERSION = "extract-3"
 
 T = TypeVar("T", bound=BaseModel)
 
@@ -61,6 +62,7 @@ class Evidence(BaseModel):
     open_to_japan_resident: str
     japanese: str
     employment: str
+    is_software_job: str = ""  # the second look fills this in (look_again_at_software)
 
 
 class Facts(BaseModel):
@@ -112,7 +114,11 @@ Fields:
   and "year", "month" or "hour"; null when no pay is listed.
 - overtime: "heavy" for long or frequent overtime, "some" if overtime is mentioned, else "none_mentioned".
 - on_call: on-call or pager duty.
-- is_software_job: "yes" if the work is mainly building, testing or running software.
+- is_software_job: "yes" if the person would spend a significant part of their time writing code,
+  either typing it or directing an AI assistant to write it and checking the result. Decide from the
+  duties, not from the title or the company. A manager who still writes code is "yes"; one who only
+  manages people is "no". Working with software without writing it (configuring it, supporting it,
+  selling it, running projects about it) is "no". If the duties leave it unclear, answer "yes".
 - evidence: a short exact quote from the posting behind each of open_to_japan_resident, japanese
   and employment; "" when the answer is unclear or not mentioned.
 
@@ -393,8 +399,54 @@ def extract_posting(
         {"role": "system", "content": EXTRACT_SYSTEM},
         {"role": "user", "content": text},
     ]
-    return drop_unsupported_numbers(
-        llm.chat_json("extract", job_id, messages, Facts), text
+    facts = llm.chat_json("extract", job_id, messages, Facts)
+    if facts.is_software_job == "no":
+        facts = look_again_at_software(llm, job_id, messages, facts)
+    return drop_unsupported_numbers(facts, text)
+
+
+class SoftwareCheck(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    is_software_job: Literal["yes", "no"]
+    quote: str
+
+
+SOFTWARE_SECOND_LOOK = """\
+Check one answer again: is_software_job.
+
+The question is: would the person in this job spend a significant part of their time writing code,
+either typing it or directing an AI assistant to write it and checking the result?
+
+Decide from the duties in the posting, not from the title or the company. A manager who still writes
+code is "yes"; a manager who only manages people is "no". Working with software without writing it
+(configuring it, supporting it, selling it, running projects about it) is "no".
+If the duties leave it unclear whether the person writes code, answer "yes".
+
+Reply with a JSON object only: {"is_software_job": "yes" or "no", "quote": "the exact words from the
+posting that decide it"}."""
+
+
+def look_again_at_software(
+    llm: LLM, job_id: int | None, messages: list[dict[str, str]], facts: Facts
+) -> Facts:
+    """Ask a second time before "not software" stands, and keep the quote the answer rests on.
+
+    A wrong "no" hides a job for good; a wrong "yes" only shows one more. So the answer stays "no" only
+    when the model says it twice, and a second answer that cannot be read counts as "yes". The question
+    follows the first answer in the same conversation, where the model has already read the posting.
+    """
+    conversation = [
+        *messages,
+        {"role": "assistant", "content": facts.model_dump_json()},
+        {"role": "user", "content": SOFTWARE_SECOND_LOOK},
+    ]
+    try:
+        second = llm.chat_json("software_check", job_id, conversation, SoftwareCheck)
+    except InvalidOutput:
+        return facts.model_copy(update={"is_software_job": "yes"})
+    evidence = facts.evidence.model_copy(update={"is_software_job": second.quote})
+    return facts.model_copy(
+        update={"is_software_job": second.is_software_job, "evidence": evidence}
     )
 
 
