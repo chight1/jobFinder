@@ -99,12 +99,17 @@ Settings, the schedule and the scoring weights are in `config.toml`.
 
 `jobfinder --help` lists the rest.
 
-Two Task Scheduler tasks keep it running:
+Four Task Scheduler tasks keep it running:
 
 - **jobfinder nightly**, daily at 01:00, runs `jobfinder nightly`. It wakes the computer, and a missed run starts
   as soon as it can.
 - **jobfinder worker**, at logon, runs `jobfinder process` with no console window (`conhost --headless`), with no
   time limit, and is restarted a minute after it stops.
+- **jobfinder play on lock**, when the computer is locked, presses Play: the worker starts on the queue.
+- **jobfinder stop on unlock**, at unlock and at logon, stops the worker at once and unloads the model
+  (`ollama stop`), so the model only runs while nobody is at the computer.
+
+The last two call the web app, so `jobfinder serve` has to be running.
 
 <details>
 <summary>Register the tasks (PowerShell, from the repo folder)</summary>
@@ -126,6 +131,31 @@ Register-ScheduledTask -TaskName "jobfinder worker" `
   -Settings (New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
     -ExecutionTimeLimit ([TimeSpan]::Zero) -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) `
     -MultipleInstances IgnoreNew)
+
+$app = "http://localhost:8765"
+$model = "gpt-oss-jobfinder" # [llm] model in config.toml
+$user = "$env:USERDOMAIN\$env:USERNAME"
+$sessionChange = Get-CimClass -Namespace ROOT\Microsoft\Windows\TaskScheduler `
+  -ClassName MSFT_TaskSessionStateChangeTrigger
+$onLock = New-CimInstance -CimClass $sessionChange -Property @{ StateChange = 7; UserId = $user } -ClientOnly
+$onUnlock = New-CimInstance -CimClass $sessionChange -Property @{ StateChange = 8; UserId = $user } -ClientOnly
+
+Register-ScheduledTask -TaskName "jobfinder play on lock" `
+  -Action (New-ScheduledTaskAction -Execute "conhost.exe" `
+    -Argument "--headless curl.exe -s --max-time 20 -X POST $app/api/model/play") `
+  -Trigger $onLock `
+  -Settings (New-ScheduledTaskSettingsSet -ExecutionTimeLimit (New-TimeSpan -Minutes 2) `
+    -MultipleInstances Parallel)
+
+# The retries cover logon, when the web app may still be starting.
+Register-ScheduledTask -TaskName "jobfinder stop on unlock" `
+  -Action @(
+    (New-ScheduledTaskAction -Execute "conhost.exe" `
+      -Argument "--headless curl.exe -s --max-time 20 --retry 6 --retry-delay 5 --retry-connrefused -X POST $app/api/model/stop"),
+    (New-ScheduledTaskAction -Execute "conhost.exe" -Argument "--headless ollama.exe stop $model")) `
+  -Trigger $onUnlock, (New-ScheduledTaskTrigger -AtLogOn -User $user) `
+  -Settings (New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
+    -ExecutionTimeLimit (New-TimeSpan -Minutes 2) -MultipleInstances Parallel)
 ```
 
 </details>
