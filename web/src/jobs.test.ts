@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import type { JobCard } from "./api/client";
 import { CARD_BUTTONS } from "./cardButtons";
-import { insertByScore, localToday, statusName } from "./jobs";
+import { insertByScore, localToday, skillLink, statusName } from "./jobs";
 
 const job = (id: number, score: number) => ({ id, score }) as JobCard;
 const ids = (jobs: JobCard[]) => jobs.map((j) => j.id);
@@ -21,6 +21,14 @@ test("status names", () => {
   expect(statusName("apply")).toBe("To apply");
   expect(statusName("not_interested")).toBe("Drop");
   expect(statusName("none")).toBe("No status");
+});
+
+test("a skill's link keeps the filters of the page it is on", () => {
+  expect(skillLink("go", { rating: ["green", "red"] })).toEqual({
+    path: "/jobs",
+    query: { rating: ["green", "red"], skill: "go" },
+  });
+  expect(skillLink("go")).toEqual({ path: "/jobs", query: { skill: "go" } });
 });
 
 test("today is local", () => {

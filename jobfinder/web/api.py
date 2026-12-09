@@ -72,6 +72,9 @@ class SkillsPage(BaseModel):
     levels: list[int] = Field(
         description="The levels a skill can have; 0 takes it out of the profile"
     )
+    filters: list[FilterState] = Field(
+        description="The jobs table's filters, each with which options are on"
+    )
 
 
 class SkillLevel(BaseModel):
@@ -1031,12 +1034,14 @@ def create_api(cfg: Config, gazetteer: Callable[[], Gazetteer]) -> FastAPI:
 
     @api.get("/skills")
     def skills(
-        conn: Conn, scope: Literal["kept", "all"] = "kept", japanese: bool = False
+        conn: Conn, query: Annotated[filters.FilterQuery, Query()]
     ) -> SkillsPage:
-        """Every skill the jobs name, most common first. scope "kept" counts the jobs still in play,
-        "all" every job the model has read; jobs that require Japanese count only with japanese=true."""
+        """Every skill named by the jobs the filters let through, most common first. The filters are
+        the jobs table's, with the same defaults, so a plain /skills counts the open list. Only jobs
+        the model has read are counted, and the reply lists every filter's options."""
         reload_skills(cfg)  # pick up hand edits to profile.toml too
-        stats = inspect.skill_stats(conn, cfg.profile, scope, japanese=japanese)
+        where, params, states = filters.apply(conn, query)
+        stats = inspect.skill_stats(conn, cfg.profile, where, params)
         return SkillsPage(
             skills=[SkillRow(**row) for row in stats["skills"]],
             job_count=stats["job_count"],
@@ -1045,6 +1050,7 @@ def create_api(cfg: Config, gazetteer: Callable[[], Gazetteer]) -> FastAPI:
                 for n, lvl in inspect.unseen_skills(cfg.profile, stats)
             ],
             levels=list(profile_file.LEVELS),
+            filters=states,
         )
 
     @api.post("/skills/level")

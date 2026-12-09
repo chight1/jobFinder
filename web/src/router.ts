@@ -1,4 +1,8 @@
-import { createRouter, createWebHistory } from "vue-router";
+import {
+  createRouter,
+  createWebHistory,
+  type RouteLocationNormalized,
+} from "vue-router";
 import ActivityView from "./views/ActivityView.vue";
 import BlacklistView from "./views/BlacklistView.vue";
 import DataView from "./views/DataView.vue";
@@ -7,7 +11,7 @@ import JobsView from "./views/JobsView.vue";
 import JobView from "./views/JobView.vue";
 import PacketView from "./views/PacketView.vue";
 import SkillsView from "./views/SkillsView.vue";
-import { savedJobsQuery } from "./jobs";
+import { savedQuery, type FilteredPage } from "./filters";
 
 declare module "vue-router" {
   interface RouteMeta {
@@ -21,6 +25,15 @@ const id = (route: { params: Record<string, unknown> }) => ({
   id: Number(route.params.id),
 });
 
+// A bare address of a filtered page (its tab) opens with the filters of the last visit. Only on coming
+// to the page: a filter change while on it is a query change, which does not pass through here.
+const withLastFilters =
+  (page: FilteredPage) => (to: RouteLocationNormalized) => {
+    const saved = Object.keys(to.query).length ? {} : savedQuery(page);
+    if (Object.keys(saved).length)
+      return { path: to.path, query: saved, replace: true };
+  };
+
 export const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
@@ -29,13 +42,7 @@ export const router = createRouter({
       path: "/jobs",
       component: JobsView,
       meta: { title: "Jobs", kept: true },
-      // A bare /jobs (the Jobs tab) opens with the filters of the last visit. Only on coming to the
-      // page: a filter change while on it is a query change, which does not pass through here.
-      beforeEnter: (to) => {
-        const saved = Object.keys(to.query).length ? {} : savedJobsQuery();
-        if (Object.keys(saved).length)
-          return { path: to.path, query: saved, replace: true };
-      },
+      beforeEnter: withLastFilters("jobs"),
     },
     {
       path: "/jobs/:id(\\d+)",
@@ -53,6 +60,7 @@ export const router = createRouter({
       path: "/skills",
       component: SkillsView,
       meta: { title: "Skills", kept: true },
+      beforeEnter: withLastFilters("skills"),
     },
     {
       path: "/health",

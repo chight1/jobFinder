@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import sqlite3
 from collections import Counter
+from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -112,36 +113,18 @@ def job_detail(conn: sqlite3.Connection, job_id: int) -> dict[str, Any] | None:
 
 # --- Skills page --------------------------------------------------------------------------
 
-# Which jobs the Skills page counts: the ones still in play, or every job the model has read.
-# Either way, jobs that require Japanese (by the model, or moved there by hand) count only when asked for.
-SKILL_SCOPES = {
-    "kept": "stage IN ('kept', 'japanese')",
-    "all": "facts IS NOT NULL AND facts != '{}'",
-}
-_NOT_JAPANESE = (
-    "NOT COALESCE(japanese_override, json_extract(facts, '$.japanese') IS 'required')"
-)
-
-
-def _skill_jobs(scope: str, japanese: bool) -> str:
-    """The WHERE clause for a scope's jobs, with or without the ones that require Japanese."""
-    return (
-        SKILL_SCOPES[scope]
-        if japanese
-        else f"{SKILL_SCOPES[scope]} AND {_NOT_JAPANESE}"
-    )
+# Skills come from the model's reading of a job, so a job it has not read names none and is not counted.
+_READ_BY_MODEL = "j.facts IS NOT NULL AND j.facts != '{}'"
 
 
 def skill_stats(
-    conn: sqlite3.Connection,
-    profile: Profile,
-    scope: str = "kept",
-    *,
-    japanese: bool = False,
+    conn: sqlite3.Connection, profile: Profile, where: str, params: Sequence[Any]
 ) -> dict[str, Any]:
-    """Every skill named across the scope's jobs, most common first, spellings merged ("JS" = "JavaScript")."""
+    """Every skill named across the jobs the filters let through, most common first, spellings merged
+    ("JS" = "JavaScript"). `where` and `params` are the jobs table's filters, as filters.apply gives them."""
     jobs = conn.execute(
-        f"SELECT id, facts, score FROM jobs WHERE {_skill_jobs(scope, japanese)}"
+        f"SELECT j.id, j.facts, j.score FROM jobs j WHERE ({where}) AND {_READ_BY_MODEL}",
+        list(params),
     ).fetchall()
     stats: dict[str, dict[str, Any]] = {}
     for job in jobs:
@@ -196,20 +179,6 @@ def unseen_skills(profile: Profile, stats: dict[str, Any]) -> list[tuple[str, in
         ),
         key=lambda item: (-item[1], item[0]),
     )
-
-
-def distinct_skill_count(conn: sqlite3.Connection) -> int:
-    """How many different skills the kept jobs name, for the Skills tab. Japanese jobs left out."""
-    keys = set()
-    for row in conn.execute(
-        f"SELECT facts FROM jobs WHERE {_skill_jobs('kept', False)}"
-    ):
-        keys |= {
-            canonical_skill(s)
-            for s in (db.loads(row["facts"], {}) or {}).get("stack") or []
-            if s.strip()
-        }
-    return len(keys)
 
 
 def job_ids_with_skill(conn: sqlite3.Connection, key: str) -> list[int]:

@@ -8,7 +8,7 @@ empty value turns them all off). A filter the query leaves out uses its defaults
 the open list: kept, not Japanese, no status.
 
 Adding a filter is one more entry in FILTERS. The API's query parameters and the page's filter bar
-are both built from it."""
+are both built from it. The Skills page uses the same filters to choose the jobs it counts."""
 
 from __future__ import annotations
 

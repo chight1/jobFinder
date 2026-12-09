@@ -3,9 +3,10 @@ import { useRoute, useRouter } from "vue-router";
 import { toggled, type FilterState } from "../filters";
 import FilterSection from "./FilterSection.vue";
 
-// The jobs table's filters, down the rail: a filter shown as dots is a row of dots like the rating
-// dots on a card (each option's key is then its color, and a filled-in dot is on); every other filter
-// is a section with a checklist. A change flips one option in the query string.
+// The job filters, down the rail of the page they are on (Jobs, Skills): a filter shown as dots is a
+// row of dots like the rating dots on a card (each option's key is then its color, and a filled-in dot
+// is on); every other filter is a section with a checklist. A change flips one option in the page's
+// query string.
 defineProps<{ filters: FilterState[] }>();
 const route = useRoute();
 const router = useRouter();

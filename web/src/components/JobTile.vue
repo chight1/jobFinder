@@ -166,7 +166,7 @@ const levelTitle = computed(() =>
           :key="i"
           class="chip"
           :data-level="skill.level"
-          :to="skillLink(skill.key, false, route.query)"
+          :to="skillLink(skill.key, route.query)"
           :title="
             skill.level
               ? `In your profile, level ${skill.level}`
