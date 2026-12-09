@@ -26,38 +26,15 @@ export const statusIn =
   (job: JobCard): boolean =>
     statuses.includes(job.status);
 
-/** The jobs table narrowed to the jobs asking for one skill; Japanese ones too when asked. From the
- * jobs table itself, its query comes along, so the other filters stay as they are. */
-export const skillLink = (
-  key: string,
-  withJapanese = false,
-  keep: LocationQuery = {},
-) => ({
+/** The jobs table narrowed to the jobs asking for one skill. The query of the page the link is on
+ * comes along (the jobs table's, or the Skills page's), so the filters stay as they are there and
+ * the table shows the same jobs the Skills page counted. */
+export const skillLink = (key: string, pageQuery: LocationQuery = {}) => ({
   path: "/jobs",
-  query: {
-    ...keep,
-    skill: key,
-    ...(withJapanese ? { japanese: ["japanese", "not_japanese"] } : {}),
-  },
+  query: { ...pageQuery, skill: key },
 });
 
 /** "unicorn" to "Unicorn": for values shown as labels. */
-// The Jobs page's last filters, kept in this browser, so the Jobs tab opens where the last visit
-// left off. Storage can be blocked (a private window, say); the page then starts from the defaults.
-const SAVED_QUERY_KEY = "jobs.query";
-export function saveJobsQuery(query: LocationQuery): void {
-  try {
-    localStorage.setItem(SAVED_QUERY_KEY, JSON.stringify(query));
-  } catch {}
-}
-export function savedJobsQuery(): LocationQuery {
-  try {
-    return JSON.parse(localStorage.getItem(SAVED_QUERY_KEY) ?? "{}");
-  } catch {
-    return {};
-  }
-}
-
 export const capitalized = (text: string): string =>
   text.charAt(0).toUpperCase() + text.slice(1);
 

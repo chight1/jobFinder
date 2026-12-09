@@ -9,7 +9,8 @@ import CopyLinks from "../components/CopyLinks.vue";
 import FilterBar from "../components/FilterBar.vue";
 import JobTile from "../components/JobTile.vue";
 import UndoBar from "../components/UndoBar.vue";
-import { insertByScore, localToday, saveJobsQuery, statusName } from "../jobs";
+import { saveQuery } from "../filters";
+import { insertByScore, localToday, statusName } from "../jobs";
 import { onShownAgain, pollWhileShown } from "../shown";
 
 // The jobs table: every job, narrowed by filters, best first. The API holds the filters and says which
@@ -57,7 +58,7 @@ async function load() {
 watch(
   () => route.query,
   (query) => {
-    saveJobsQuery(query);
+    saveQuery("jobs", query);
     load();
   },
   { immediate: true },
@@ -107,7 +108,7 @@ const withoutSkill = () => {
 <template>
   <!-- Filters in a rail on the left; the results bar above the list says how many and holds what
        acts on the list as a whole. On a narrow window the rail sits on top. -->
-  <div class="jobs-layout">
+  <div class="rail-layout">
     <aside class="filter-rail" aria-label="Filters">
       <FilterBar v-if="list" :filters="list.filters" />
       <RouterLink

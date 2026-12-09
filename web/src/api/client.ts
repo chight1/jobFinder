@@ -17,5 +17,8 @@ export type JobsQuery = NonNullable<
   paths["/jobs"]["get"]["parameters"]["query"]
 >;
 export type SkillsPage = Schemas["SkillsPage"];
+export type SkillsQuery = NonNullable<
+  paths["/skills"]["get"]["parameters"]["query"]
+>;
 export type SkillRow = Schemas["SkillRow"];
 export type BlacklistEntry = Schemas["BlacklistEntry"];

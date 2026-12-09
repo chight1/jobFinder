@@ -404,8 +404,9 @@ export interface paths {
     };
     /**
      * Skills
-     * @description Every skill the jobs name, most common first. scope "kept" counts the jobs still in play,
-     *     "all" every job the model has read; jobs that require Japanese count only with japanese=true.
+     * @description Every skill named by the jobs the filters let through, most common first. The filters are
+     *     the jobs table's, with the same defaults, so a plain /skills counts the open list. Only jobs
+     *     the model has read are counted, and the reply lists every filter's options.
      */
     get: operations["skills_skills_get"];
     put?: never;
@@ -1097,6 +1098,11 @@ export interface components {
        * @description The levels a skill can have; 0 takes it out of the profile
        */
       levels: number[];
+      /**
+       * Filters
+       * @description The jobs table's filters, each with which options are on
+       */
+      filters: components["schemas"]["FilterState"][];
     };
     /** SourceHealth */
     SourceHealth: {
@@ -1797,8 +1803,11 @@ export interface operations {
   skills_skills_get: {
     parameters: {
       query?: {
-        scope?: "kept" | "all";
-        japanese?: boolean;
+        rating?: string[] | null;
+        japanese?: string[] | null;
+        status?: string[] | null;
+        removed?: string[] | null;
+        source?: string[] | null;
       };
       header?: never;
       path?: never;

@@ -564,11 +564,12 @@ input::placeholder {
   gap: 4px;
 }
 
-/* The jobs page: a filter rail beside the list. The page widens by the rail, so the cards keep their width. */
-main:has(.kept-page:not(.hidden) .jobs-layout) {
+/* A page with job filters (Jobs, Skills): a filter rail beside the content. The page widens by the
+   rail, so the content keeps its width. */
+main:has(.kept-page:not(.hidden) .rail-layout) {
   max-width: 1220px;
 }
-.jobs-layout {
+.rail-layout {
   display: grid;
   grid-template-columns: 216px minmax(0, 1fr);
   gap: 24px;
@@ -666,7 +667,7 @@ main:has(.kept-page:not(.hidden) .jobs-layout) {
   border-color: var(--text);
 }
 @media (max-width: 900px) {
-  .jobs-layout {
+  .rail-layout {
     grid-template-columns: minmax(0, 1fr);
     gap: 8px;
   }

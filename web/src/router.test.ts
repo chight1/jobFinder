@@ -25,3 +25,11 @@ test("a bare /jobs with nothing saved stays bare", async () => {
 
   expect(router.currentRoute.value.fullPath).toBe("/jobs");
 });
+
+test("a bare /skills opens with its own last filters, not the jobs table's", async () => {
+  localStorage.setItem("jobs.query", JSON.stringify({ status: "applied" }));
+  localStorage.setItem("skills.query", JSON.stringify({ rating: "green" }));
+  await router.push("/skills");
+
+  expect(router.currentRoute.value.fullPath).toBe("/skills?rating=green");
+});

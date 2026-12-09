@@ -360,15 +360,31 @@ def test_skills_lists_what_the_jobs_ask_for(client):
     assert page["levels"] == [0, 1, 2, 3]
 
 
-def test_skills_filters(client, conn):
+def counted(client, **params) -> int:
+    """How many jobs the Skills page counts under these filters."""
+    return client.get("/api/skills", params=params).json()["job_count"]
+
+
+def test_skills_take_the_jobs_tables_filters(client, conn):
+    skills, jobs = client.get("/api/skills").json(), client.get("/api/jobs").json()
+    assert skills["filters"] == jobs["filters"]  # the same filters, the same defaults
+
+    conn.execute("UPDATE jobs SET rating = 'red' WHERE id = 1")
+    assert counted(client, rating=["green", "yellow"]) == 0
+    assert counted(client, rating=["green", "yellow", "red"]) == 1
+    assert counted(client, rating=["red"], status=["applied"]) == 0
+
     conn.execute(
         "UPDATE jobs SET facts = json_set(facts, '$.japanese', 'required') WHERE id = 1"
     )
-    assert (
-        client.get("/api/skills").json()["job_count"] == 0
-    )  # Japanese jobs are left out
-    assert client.get("/api/skills?japanese=true").json()["job_count"] == 1
-    assert client.get("/api/skills?scope=everything").status_code == 422
+    assert counted(client) == 0  # Japanese jobs are left out by default
+    assert counted(client, japanese=["japanese", "not_japanese"]) == 1
+
+
+def test_skills_count_only_jobs_the_model_has_read(client, conn):
+    conn.execute("UPDATE jobs SET facts = NULL WHERE id = 1")
+    assert titles(client) == ["Backend Engineer"]  # still on the jobs table
+    assert counted(client) == 0
 
 
 def test_skill_level_saves_and_rescores(client, cfg):
