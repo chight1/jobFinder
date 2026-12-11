@@ -11,8 +11,5 @@ web/dist/
 # Run-time data: database, raw page cache, GeoNames, logs
 data/
 
-# Personal resumes
-profile/resumes/
-
 # The candidate's own facts: skills, years, pay floor
 profile.toml
