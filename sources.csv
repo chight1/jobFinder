@@ -49,12 +49,12 @@ golangprojects,Golang Projects,html,global_board,https://www.golangprojects.com,
 rustjobs,Rust Jobs,browser,global_board,https://rustjobs.dev,1,,,"{""list_urls"": [""https://rustjobs.dev/""], ""job_link"": ""^https://rustjobs\\.dev/jobs/[A-Za-z0-9-]+-([A-Za-z0-9]{20})$""}","Rust jobs only, the 10 newest on the home page. Plain requests get 429; the headless browser loads. robots.txt allows the home and job pages. Job pages have JobPosting JSON-LD"
 aijobs,foorilla (formerly AI Jobs),html,global_board,https://foorilla.com/hiring/,0,,,,"Dropped: without an account the job pages hide the company (""@ A..."") except on featured jobs, and the apply link only leads back to the job page. aijobs.net now redirects to foorilla.com. An htmx site: the list and job pages answer only with the HX-Request header. The cards give the place, pay and age, so the place rules run before a job page opens; job pages give the company and the site's summary (tasks, perks, skills). Its region filter is a form saved in the session, so the list is unfiltered: about 50 new jobs every 7 hours, worldwide"
 hrmos,HRMOS,hrmos,employer,https://hrmos.co/pages/COMPANY/jobs,0,,,,Public list page per company
-greenhouse,Greenhouse,greenhouse,employer,https://boards-api.greenhouse.io/v1/boards/COMPANY/jobs,0,,,,"Public JSON API, no key. List without content, then /jobs/ID for new jobs"
+greenhouse,Greenhouse,greenhouse,employer,https://boards-api.greenhouse.io/v1/boards/COMPANY/jobs,1,,,,"Public JSON API, no key. List without content, then /jobs/ID for new jobs"
 lever,Lever,lever,employer,https://api.lever.co/v0/postings/COMPANY?mode=json,1,,,,"Public JSON API, no key"
-ashby,Ashby,ashby,employer,https://api.ashbyhq.com/posting-api/job-board/BOARD?includeCompensation=true,0,,,,"Public JSON API, no key"
-workable,Workable,workable,employer,https://apply.workable.com/api/v1/widget/accounts/SLUG?details=true,0,,,,"Public JSON API, no key"
-smartrecruiters,SmartRecruiters,smartrecruiters,employer,https://api.smartrecruiters.com/v1/companies/ID/postings?country=jp,0,,,"{""country"": ""jp""}","Public JSON API, no key"
-workday,Workday,workday,employer,https://TENANT.wdN.myworkdayjobs.com/wday/cxs/TENANT/SITE/jobs,0,,,,"POST with JSON body {limit, offset, searchText}; limit 20 at most"
+ashby,Ashby,ashby,employer,https://api.ashbyhq.com/posting-api/job-board/BOARD?includeCompensation=true,1,,,,"Public JSON API, no key"
+workable,Workable,workable,employer,https://apply.workable.com/api/v1/widget/accounts/SLUG?details=true,1,,,,"Public JSON API, no key"
+smartrecruiters,SmartRecruiters,smartrecruiters,employer,https://api.smartrecruiters.com/v1/companies/ID/postings?country=jp,1,,,"{""country"": ""jp""}","Public JSON API, no key"
+workday,Workday,workday,employer,https://TENANT.wdN.myworkdayjobs.com/wday/cxs/TENANT/SITE/jobs,1,,,,"POST with JSON body {limit, offset, searchText}; limit 20 at most"
 talentio,Talentio,talentio,employer,https://open.talentio.com,0,,,,Public pages
 moneyforward,Money Forward,hrmos,employer,https://hrmos.co/pages/moneyforward/jobs,0,,,"{""board"": ""moneyforward"", ""extra"": {""name"": ""Money Forward""}}",HRMOS
 moneytree,Moneytree,hrmos,employer,https://hrmos.co/pages/2235668992508076032/jobs,0,,,"{""board"": ""2235668992508076032"", ""extra"": {""name"": ""Moneytree""}}",HRMOS
