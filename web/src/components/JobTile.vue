@@ -200,10 +200,6 @@ const levelTitle = computed(() =>
               >{{ i < job.probably_same.length - 1 ? ", " : "" }}
             </template>
           </template>
-          <template v-if="job.has_packet">
-            ·
-            <RouterLink :to="`/packets/${job.id}`">packet</RouterLink></template
-          >
         </span>
         <RouterLink
           class="details"

@@ -17,16 +17,12 @@ class Profile:
     pay_floor_usd: float
     commutable_cities: frozenset[str]  # lowercase
     skills: dict[str, int]  # lowercase skill name -> level 1..3
-    forbidden_names: tuple[str, ...]
-    stand_in: str
 
 
 @dataclass(frozen=True)
 class Config:
     root: Path
     data_dir: Path
-    packets_dir: Path
-    resumes_dir: Path
     sources_csv: Path
     schedule: dict[str, Any]
     fetch: dict[str, Any]
@@ -35,7 +31,6 @@ class Config:
     currency: dict[str, float]
     dedupe: dict[str, Any]
     list: dict[str, Any]
-    packets: dict[str, Any]
     profile: Profile
     profile_path: Path
     backup_dir: Path
@@ -63,7 +58,6 @@ def load(root: Path, profile_path: Path | None = None) -> Config:
         prof = tomllib.load(f)
 
     paths = raw["paths"]
-    packets_prof = prof.get("packets", {})
     profile = Profile(
         years_experience=float(prof["years_experience"]),
         pay_floor_usd=float(prof["pay_floor_usd"]),
@@ -71,18 +65,10 @@ def load(root: Path, profile_path: Path | None = None) -> Config:
             c.strip().lower() for c in prof.get("commutable_cities", [])
         ),
         skills=_skills(prof),
-        forbidden_names=tuple(
-            n for n in packets_prof.get("forbidden_names", []) if n.strip()
-        ),
-        stand_in=packets_prof.get(
-            "stand_in", "a large-scale federal modernization program"
-        ),
     )
     return Config(
         root=root,
         data_dir=root / paths["data_dir"],
-        packets_dir=root / paths["packets_dir"],
-        resumes_dir=root / paths["resumes_dir"],
         sources_csv=root / paths["sources_csv"],
         schedule=raw["schedule"],
         fetch=raw["fetch"],
@@ -91,7 +77,6 @@ def load(root: Path, profile_path: Path | None = None) -> Config:
         currency={code.upper(): float(rate) for code, rate in raw["currency"].items()},
         dedupe=raw["dedupe"],
         list=raw["list"],
-        packets=raw["packets"],
         profile=profile,
         profile_path=profile_path,
         backup_dir=(root / raw["backup"]["repo_dir"]).resolve(),

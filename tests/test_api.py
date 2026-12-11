@@ -542,7 +542,7 @@ def test_play_starts_a_worker_only_when_none_is_running(client, conn, monkeypatc
     assert len(started) == 1
 
 
-# --- data and packets ---
+# --- data ---
 
 
 def test_data_pages_any_table(client):
@@ -560,16 +560,6 @@ def test_data_pages_any_table(client):
         client.get("/api/data/sqlite_master").status_code == 404
     )  # only the listed tables
     assert client.get("/api/data/jobs", params={"page": 0}).status_code == 422
-
-
-def test_packet(client, cfg):
-    assert client.get("/api/packets/1").status_code == 404
-    cfg.packets_dir.mkdir(parents=True, exist_ok=True)
-    (cfg.packets_dir / "1.md").write_text("# Packet for #1", encoding="utf-8")
-    assert client.get("/api/packets/1").json() == {
-        "job_id": 1,
-        "text": "# Packet for #1",
-    }
 
 
 # --- the rest ---

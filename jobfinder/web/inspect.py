@@ -21,7 +21,6 @@ TABLES = (
     "sources",
     "companies",
     "dupe_pairs",
-    "packets",
     "fetch_log",
     "llm_log",
     "runs",

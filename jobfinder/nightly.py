@@ -18,7 +18,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import IO, Any
 
-from jobfinder import blacklist, collectors, db, packets, score
+from jobfinder import blacklist, collectors, db, score
 from jobfinder.backup import backup
 from jobfinder.collectors.runner import Runner, Shared, Tally, record_outcome
 from jobfinder.config import Config, reload_skills
@@ -242,7 +242,7 @@ def _open_job_texts(cfg: Config) -> Iterator[tuple[int, str]]:
 # --- model worker -----------------------------------------------------------------------------
 
 
-Task = tuple[str, Any]  # ("packet", job_id), ("pair", (a, b)), ("extract", job_id)
+Task = tuple[str, Any]  # ("pair", (a, b)), ("extract", job_id)
 PAUSED = "model_paused"  # a setting: "1" while the Health page has the worker paused
 PAUSED_CHECK_S = 5  # how often a paused worker looks whether it may go on
 
@@ -261,13 +261,12 @@ def process(
 ) -> dict[str, int]:
     """Take model work by priority until stop_at; starts no new call after it.
 
-    1. packets for jobs marked apply  2. borderline duplicate pairs  3. extraction, highest prescore first
+    1. borderline duplicate pairs  2. extraction, highest prescore first
     A task that fails is skipped for the rest of the run. Without idle_s the worker stops when no work is
     left, when it is paused, or when the model server fails. With it, it looks again every idle_s seconds
     instead (every few seconds while paused), so it never stops by itself. `doing` is its Activity note.
     """
     counts = {
-        "packets": 0,
         "pairs": 0,
         "extracted": 0,
         "extract_failed": 0,
@@ -374,11 +373,6 @@ def _work_queue(
 
 def _next_task(conn: sqlite3.Connection, skipped: set[Task]) -> Task | None:
     """The single most important piece of model work not yet skipped this run."""
-    for row in conn.execute(
-        "SELECT id FROM jobs WHERE status = 'apply' AND id NOT IN (SELECT job_id FROM packets) ORDER BY status_at"
-    ):
-        if ("packet", row["id"]) not in skipped:
-            return "packet", row["id"]
     for pair in conn.execute(
         "SELECT job_a, job_b FROM dupe_pairs WHERE verdict IS NULL"
     ):
@@ -405,8 +399,6 @@ def _describe(conn: sqlite3.Connection, task: Task) -> str:
         ).fetchone()
         return f"#{job_id} {row['title'] if row else ''}".strip()
 
-    if kind == "packet":
-        return f"drafting a packet for {title(target)}"
     if kind == "pair":
         return f"deciding whether #{target[0]} and #{target[1]} are the same job"
     return f"extracting {title(target)}"
@@ -422,10 +414,7 @@ def _run_task(
 ) -> None:
     kind, target = task
     db.set_activity(conn, "model", _describe(conn, task))
-    if kind == "packet":
-        packets.make_packet(conn, llm, cfg, target)
-        counts["packets"] += 1
-    elif kind == "pair":
+    if kind == "pair":
         a, b = target
         if judge_pair(conn, llm, a, b) == "same":
             merge_jobs(conn, keep=a, drop=b)

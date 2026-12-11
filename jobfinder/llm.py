@@ -181,11 +181,6 @@ class LLM:
                 ]
         raise AssertionError("unreachable")
 
-    def chat_text(
-        self, kind: str, job_id: int | None, messages: list[dict[str, str]]
-    ) -> str:
-        return self._call(kind, job_id, messages, None).strip()
-
     def _call(
         self,
         kind: str,

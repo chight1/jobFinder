@@ -216,7 +216,6 @@ def merge_jobs(conn: sqlite3.Connection, keep: int, drop: int) -> None:
                     keep,
                 ),
             )
-        conn.execute("DELETE FROM packets WHERE job_id = ?", (drop,))
         conn.execute(
             "DELETE FROM jobs WHERE id = ?", (drop,)
         )  # dupe_pairs rows go with it

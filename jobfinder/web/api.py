@@ -33,8 +33,7 @@ Status = Literal[
 Rating = Literal["green", "yellow", "red"]
 MAX_JOBS = 500  # a page this long is already more than anyone reads; filters narrow it
 _JOB_COLUMNS = """
-    SELECT j.*, s.title, s.company_raw, s.location_raw, s.url, src.name AS source_name,
-           EXISTS (SELECT 1 FROM packets p WHERE p.job_id = j.id) AS has_packet
+    SELECT j.*, s.title, s.company_raw, s.location_raw, s.url, src.name AS source_name
     FROM jobs j
     JOIN sightings s ON s.id = j.primary_sighting_id
     JOIN sources src ON src.id = s.source_id
@@ -142,7 +141,6 @@ class JobCard(BaseModel):
     probably_same: list[int] = Field(
         description="Jobs judged probably the same position"
     )
-    has_packet: bool
     skills: list[SkillChip]
 
 
@@ -187,7 +185,7 @@ class SightingRow(BaseModel):
 
 class ModelCall(BaseModel):
     at: str
-    kind: str = Field(description="extract, dupe or packet")
+    kind: str = Field(description="extract or dupe")
     seconds: float | None
     ok: bool
     error: str | None
@@ -367,11 +365,6 @@ class TablePage(BaseModel):
     tables: dict[str, int] = Field(
         description="Every table the page can show, with its row count"
     )
-
-
-class Packet(BaseModel):
-    job_id: int
-    text: str = Field(description="The application packet, as Markdown")
 
 
 class StatusChange(BaseModel):
@@ -672,7 +665,6 @@ def create_api(cfg: Config, gazetteer: Callable[[], Gazetteer]) -> FastAPI:
             source=row["source_name"],
             others=others,
             probably_same=probably_same,
-            has_packet=bool(row["has_packet"]),
             skills=[
                 SkillChip(
                     name=s,
@@ -773,7 +765,7 @@ def create_api(cfg: Config, gazetteer: Callable[[], Gazetteer]) -> FastAPI:
             description=detail["description"],
         )
 
-    # --- data and packets ---
+    # --- data ---
 
     @api.get("/data/{table}")
     def data(
@@ -787,14 +779,6 @@ def create_api(cfg: Config, gazetteer: Callable[[], Gazetteer]) -> FastAPI:
         return TablePage(
             table=table, page=page, tables=inspect.table_counts(conn), **contents
         )
-
-    @api.get("/packets/{job_id}")
-    def packet(job_id: int) -> Packet:
-        """The application packet drafted for a job marked apply."""
-        path = cfg.packets_dir / f"{job_id}.md"
-        if not path.exists():
-            raise HTTPException(404, "no packet for this job yet")
-        return Packet(job_id=job_id, text=path.read_text(encoding="utf-8"))
 
     # --- activity ---
 

@@ -2,8 +2,6 @@
 
 [paths]
 data_dir = "data"
-packets_dir = "packets"
-resumes_dir = "profile/resumes"
 sources_csv = "sources.csv"
 
 [schedule]
@@ -94,14 +92,10 @@ agencies = [
 ]
 
 [backup]
-# A separate private git repo: the database as a text dump plus packets, committed and pushed.
+# A separate private git repo: the database as a text dump, committed and pushed.
 repo_dir = "../jobFinder-data"
 nightly = true  # back up at the end of every nightly run
 
 [list]
 port = 8765
 follow_up_days = 10
-
-[packets]
-resume_by_language = { javascript = "frontend.md", react = "frontend.md", java = "backend.md" }
-default_resume = "general.md"

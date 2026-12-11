@@ -117,7 +117,7 @@ const zone = browserZone();
 
     <section>
       <h2>Log</h2>
-      <pre v-if="activity.log.length" class="packet log">{{
+      <pre v-if="activity.log.length" class="raw-text log">{{
         activity.log.join("\n")
       }}</pre>
       <p v-else class="empty">The log is empty.</p>

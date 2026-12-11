@@ -1,4 +1,4 @@
-"""Command-line entry point: jobfinder init | nightly | collect | discover | process | rescore | reextract | packet |
+"""Command-line entry point: jobfinder init | nightly | collect | discover | process | rescore | reextract |
 evalextract | backup | restore | serve."""
 
 from __future__ import annotations
@@ -82,12 +82,8 @@ def main(argv: list[str] | None = None) -> int:
     )
     reextract.add_argument("--since", required=True, help="YYYY-MM-DD")
 
-    packet = commands.add_parser("packet", help="draft one application packet now")
-    packet.add_argument("job_id", type=int)
-
     commands.add_parser(
-        "backup",
-        help="dump the database and packets to the backup repo, commit and push",
+        "backup", help="dump the database to the backup repo, commit and push"
     )
     restore = commands.add_parser(
         "restore", help="rebuild the database from the backup repo"
@@ -125,7 +121,6 @@ def main(argv: list[str] | None = None) -> int:
         "process": cmd_process,
         "rescore": cmd_rescore,
         "reextract": cmd_reextract,
-        "packet": cmd_packet,
         "evalextract": cmd_evalextract,
         "backup": cmd_backup,
         "restore": cmd_restore,
@@ -167,13 +162,7 @@ def _gazetteer(cfg: Config):
 def cmd_init(cfg: Config, args: argparse.Namespace) -> int:
     from jobfinder.fetch import Fetcher
 
-    for folder in (
-        cfg.data_dir,
-        cfg.raw_dir,
-        cfg.geonames_dir,
-        cfg.packets_dir,
-        cfg.resumes_dir,
-    ):
+    for folder in (cfg.data_dir, cfg.raw_dir, cfg.geonames_dir):
         folder.mkdir(parents=True, exist_ok=True)
     conn = _connect(cfg)
     db.sync_sources(conn, cfg.sources_csv)
@@ -284,21 +273,6 @@ def cmd_reextract(cfg: Config, args: argparse.Namespace) -> int:
     ).rowcount
     conn.close()
     print(f"queued {count} jobs; the model worker takes them within a minute")
-    return 0
-
-
-def cmd_packet(cfg: Config, args: argparse.Namespace) -> int:
-    from jobfinder.llm import LLM
-    from jobfinder.packets import make_packet
-
-    conn = _connect(cfg)
-    llm = LLM(cfg, conn)
-    try:
-        make_packet(conn, llm, cfg, args.job_id)
-    finally:
-        llm.close()
-        conn.close()
-    print(cfg.packets_dir / f"{args.job_id}.md")
     return 0
 
 

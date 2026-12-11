@@ -845,7 +845,7 @@ ul.plain li {
   overflow-wrap: anywhere;
 }
 
-.packet {
+.raw-text {
   white-space: pre-wrap;
   background: var(--surface);
   border: 1px solid var(--line);

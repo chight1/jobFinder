@@ -24,15 +24,10 @@ function done(message: string, revert: () => Promise<boolean>): Undo {
 
 /** A status button: it shows when the job has one of `after` (or the status itself, pressed, so a
  * click clears it). */
-function statusButton(
-  status: Status,
-  after: Status[],
-  hint?: string,
-): CardButton {
+function statusButton(status: Status, after: Status[]): CardButton {
   const isSet = statusIn(status);
   return {
     label: STATUS_LABELS[status],
-    hint,
     shows: statusIn(status, ...after),
     pressed: isSet,
     click: (job) => setStatus(job, isSet(job) ? "none" : status),
@@ -143,7 +138,7 @@ const isRemoved = (job: JobCard) =>
   !isBlacklisted(job);
 
 export const CARD_BUTTONS: CardButton[] = [
-  statusButton("apply", ["none"], "Also drafts an application packet"),
+  statusButton("apply", ["none"]),
   statusButton("applied", ["none", "apply"]),
   statusButton("interviewing", ["applied", "ghosted"]),
   statusButton("rejected", ["applied", "interviewing", "ghosted"]),

@@ -237,6 +237,10 @@ MIGRATIONS: list[str] = [
     UPDATE jobs SET changed_at = (SELECT b.added_at FROM blacklist b WHERE b.company_norm = jobs.company_norm)
         WHERE removal_rule = 'blacklisted' AND changed_at IS NULL;
     """,
+    """
+    -- Application packets are gone: "apply" is only a status.
+    DROP TABLE packets;
+    """,
 ]
 
 
