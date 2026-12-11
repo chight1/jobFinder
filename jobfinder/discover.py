@@ -70,8 +70,10 @@ CRAWL_SYSTEMS = tuple(dict.fromkeys(ats for ats, _, _ in CDX_QUERIES))
 
 _SLUG = re.compile(r"^[A-Za-z0-9._-]+$")
 _WORKDAY_HOST = re.compile(r"^([a-z0-9-]+)\.wd\d+\.myworkdayjobs\.com$")
-_LOCALE = re.compile(r"^[a-z]{2}-[A-Z]{2}$")
+_LOCALE = re.compile(r"^[a-z]{2}(-[A-Z]{2})?$")  # en-US, or en alone
 _NOT_SLUGS = {"api", "j", "embed", "v0", "v1", "wday", "jobs", "careers"}
+# A file every site has at its root (robots.txt, sitemap.xml, favicon.ico), which a crawl also captures.
+_ROOT_FILE = re.compile(r"\.(txt|xml|ico)$", re.IGNORECASE)
 ATS_LINK = re.compile(
     r"https?://(?:jobs\.lever\.co|(?:job-)?boards\.greenhouse\.io|jobs\.ashbyhq\.com|apply\.workable\.com|"
     r"(?:jobs|careers)\.smartrecruiters\.com|[a-z0-9-]+\.wd\d+\.myworkdayjobs\.com)/[^\s\"'<>)\]]*"
@@ -103,11 +105,7 @@ def board_from_url(url: str) -> tuple[str, str, dict[str, Any]] | None:
             return None
         if segments and _LOCALE.match(segments[0]):
             segments = segments[1:]
-        if (
-            not segments
-            or segments[0].lower() in _NOT_SLUGS
-            or not _SLUG.match(segments[0])
-        ):
+        if not segments or not _names_a_board(segments[0]):
             return None
         site = segments[0]
         return (
@@ -120,9 +118,19 @@ def board_from_url(url: str) -> tuple[str, str, dict[str, Any]] | None:
     if ats == "greenhouse" and slug == "embed":
         slug = (parse_qs(parts.query).get("for") or [""])[0]
     slug = slug.lower()
-    if not slug or slug in _NOT_SLUGS or not _SLUG.match(slug):
+    if not _names_a_board(slug):
         return None
     return ats, slug, {}
+
+
+def _names_a_board(segment: str) -> bool:
+    """Whether a link's path segment can be a board's name: not a path the hiring system keeps for
+    itself, and not a file at the site's root."""
+    return (
+        bool(_SLUG.match(segment))
+        and segment.lower() not in _NOT_SLUGS
+        and not _ROOT_FILE.search(segment)
+    )
 
 
 def discover(
@@ -409,12 +417,17 @@ def _insert(
     *,
     found_via: str,
 ) -> int:
-    """Insert boards not already known (the (ats, slug) key ignores repeats). Returns how many were new."""
+    """Insert boards not already known. A board is known whatever the case of its slug: a Workday site
+    answers to /Search and /search alike. Returns how many were new."""
     before = conn.execute("SELECT COUNT(*) FROM companies").fetchone()[0]
     with db.transaction(conn):
         conn.executemany(
-            "INSERT OR IGNORE INTO companies (ats, slug, extra, found_via) VALUES (?, ?, ?, ?)",
-            [(ats, slug, db.dumps(extra), found_via) for ats, slug, extra in boards],
+            "INSERT INTO companies (ats, slug, extra, found_via) SELECT ?, ?, ?, ? WHERE NOT EXISTS "
+            "(SELECT 1 FROM companies WHERE ats = ? AND lower(slug) = lower(?))",
+            [
+                (ats, slug, db.dumps(extra), found_via, ats, slug)
+                for ats, slug, extra in boards
+            ],
         )
     return conn.execute("SELECT COUNT(*) FROM companies").fetchone()[0] - before
 

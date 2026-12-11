@@ -481,6 +481,15 @@ def test_another_failure_stops_at_once(monkeypatch):
     assert waits == []
 
 
+def test_a_board_is_known_whatever_the_case_of_its_slug(cfg, conn):
+    upper = ("workday", "acme.wd1.myworkdayjobs.com/Search", {"site": "Search"})
+    lower = ("workday", "acme.wd1.myworkdayjobs.com/search", {"site": "search"})
+
+    assert discover._insert(conn, [upper, lower], found_via="test") == 1
+    assert discover._insert(conn, [lower], found_via="test") == 0
+    assert list(_tiers(conn)) == ["acme.wd1.myworkdayjobs.com/Search"]
+
+
 class CheckFetcher(CrawlFetcher):
     """Answers each board's list call by slug: an exception to raise, or the postings."""
 

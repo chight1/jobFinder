@@ -738,6 +738,18 @@ def test_a_body_makes_the_search_a_post_with_the_page_merged_in():
                 },
             ),
         ),
+        (
+            "https://3m.wd1.myworkdayjobs.com/en/Search/job/Tokyo/X_1",
+            (
+                "workday",
+                "3m.wd1.myworkdayjobs.com/Search",
+                {"host": "3m.wd1.myworkdayjobs.com", "tenant": "3m", "site": "Search"},
+            ),
+        ),
+        ("https://3m.wd1.myworkdayjobs.com/es", None),
+        ("https://3m.wd1.myworkdayjobs.com/robots.txt", None),
+        ("https://boards.greenhouse.io/robots.txt", None),
+        ("https://jobs.lever.co/tx-inc.com", ("lever", "tx-inc.com", {})),
         ("https://example.com/careers", None),
     ],
 )
