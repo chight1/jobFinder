@@ -241,7 +241,14 @@ def _whole_page(fetcher: Fetcher, cdx_api: str, params: dict[str, Any]) -> str:
     exactly between two lines, so it counts only once a second answer has the same size."""
     confirmed_size: int | None = None
     while True:
-        page = _index_get(fetcher, SOURCE_ID, cdx_api, params, cut_short=_ends_mid_line)
+        page = _index_get(
+            fetcher,
+            SOURCE_ID,
+            cdx_api,
+            params,
+            cut_short=_ends_mid_line,
+            fresh=confirmed_size is not None,
+        )
         size = len(page.encode("utf-8"))
         if size % INDEX_BUFFER_BYTES or size == confirmed_size:
             return page
@@ -336,11 +343,13 @@ def _index_get(
     *,
     timeout_s: float | None = None,
     cut_short: Callable[[str], bool] | None = None,
+    fresh: bool = False,
 ) -> str:
     """One index request. Each busy answer (502, 503, 504), lost request (a dropped connection, a
     timeout) or answer that `cut_short` says is not whole doubles the wait before asking again, from
     30 s up to 30 minutes, then asks once an hour for as long as it takes. Any other failure is raised
-    at once."""
+    at once. The fetcher saves each page it gets and answers a repeat request from that copy; `fresh`
+    asks the index itself, and so does every request after a cut answer."""
     wait = BUSY_WAIT_S
     while True:
         try:
@@ -351,6 +360,7 @@ def _index_get(
                 params=params,
                 timeout_s=timeout_s,
                 retries=0,
+                fresh=fresh,
             ).text
         except FetchError as exc:
             if not (exc.status in INDEX_BUSY or isinstance(exc, NetworkError)):
@@ -360,6 +370,7 @@ def _index_get(
             if cut_short is None or not cut_short(answer):
                 return answer
             trouble = "sent a page cut short"
+            fresh = True  # the saved copy is the cut one
         wait = (
             BUSY_HOURLY_S if wait >= BUSY_MAX_WAIT_S else min(wait * 2, BUSY_MAX_WAIT_S)
         )

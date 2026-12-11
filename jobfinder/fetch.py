@@ -128,9 +128,11 @@ class Fetcher:
         headers: dict[str, str] | None = None,
         timeout_s: float | None = None,
         retries: int | None = None,
+        fresh: bool = False,
     ) -> Page:
         """timeout_s and retries replace config.toml's for this request: a slow server, or a caller that
-        does its own waiting."""
+        does its own waiting. fresh asks the site even when this run already saved the page: the caller
+        doubts the saved copy."""
         return self._request(
             source_id,
             "GET",
@@ -140,6 +142,7 @@ class Fetcher:
             headers=headers,
             timeout_s=timeout_s,
             retries=retries,
+            fresh=fresh,
         )
 
     def post_json(
@@ -229,10 +232,11 @@ class Fetcher:
         json_body: Any = None,
         timeout_s: float | None = None,
         retries: int | None = None,
+        fresh: bool = False,
     ) -> Page:
         full_url = str(httpx.URL(url, params=params)) if params else url
         cache_path = self._cache_path(source_id, method, full_url, json_body)
-        cached = self._cache_read(cache_path, full_url)
+        cached = None if fresh else self._cache_read(cache_path, full_url)
         if cached:
             return cached
 

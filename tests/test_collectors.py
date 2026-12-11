@@ -53,6 +53,7 @@ class FakeFetcher:
         headers=None,
         timeout_s=None,
         retries=None,
+        fresh=False,
     ):
         return self._answer(str(URL(url, params=params)) if params else url)
 

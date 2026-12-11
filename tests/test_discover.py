@@ -111,6 +111,7 @@ class StoppingFetcher(CrawlFetcher):
         headers=None,
         timeout_s=None,
         retries=None,
+        fresh=False,
     ):
         full = str(httpx.URL(url, params=params)) if params else url
         if full in self.failing:
@@ -220,6 +221,51 @@ def test_a_busy_common_crawl_index_is_waited_out_not_skipped(cfg, conn, monkeypa
     assert discover._crawl_boards(conn, fetcher, CRAWL, "lever", force=False) == (2, 2)
     assert waits == [60, 120]
     assert db.get_setting(conn, "crawl_read:lever") == "CC-1"
+
+
+def _index_fetcher(cfg, page_bodies: list[str]) -> Fetcher:
+    """A real fetcher, cache and all, whose index has one page and answers it with these bodies in turn,
+    staying on the last one."""
+    cfg = dataclasses.replace(
+        cfg, fetch=cfg.fetch | {"retry_wait_s": 0, "api_gap_s": 0, "api_jitter_s": 0}
+    )
+    fetcher = Fetcher(cfg, run_started=discover.datetime.now().astimezone())
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        if "showNumPages" in request.url.params:
+            return httpx.Response(200, json={"pages": 1})
+        body = page_bodies.pop(0) if len(page_bodies) > 1 else page_bodies[0]
+        return httpx.Response(200, text=body)
+
+    fetcher._local.client = httpx.Client(transport=httpx.MockTransport(answer))
+    return fetcher
+
+
+def test_a_cut_page_is_asked_for_again_past_the_fetchers_saved_copy(
+    cfg, conn, monkeypatch
+):
+    whole = "\n".join([_lever_line("acme"), _lever_line("globex")])
+    fetcher = _index_fetcher(cfg, [whole[:-20], whole])
+    waits = []
+
+    def wait(seconds: float) -> None:
+        waits.append(seconds)
+        assert len(waits) < 5, "the same cut page keeps coming back"
+
+    monkeypatch.setattr(discover.time, "sleep", wait)
+
+    assert discover._crawl_boards(conn, fetcher, CRAWL, "lever", force=False) == (2, 2)
+    assert waits == [
+        60
+    ]  # one wait: the second answer came from the index, not the saved copy
+
+
+def test_a_page_of_whole_buffers_is_confirmed_past_the_fetchers_saved_copy(cfg, conn):
+    cut = _one_buffer(_lever_line("acme"))
+    fetcher = _index_fetcher(cfg, [cut, f"{cut}\n{_lever_line('globex')}"])
+
+    discover._crawl_boards(conn, fetcher, CRAWL, "lever", force=False)
+    assert "globex" in _tiers(conn)  # the saved copy would have confirmed the cut page
 
 
 class TurnsFetcher(CrawlFetcher):
@@ -376,6 +422,7 @@ class BusyFetcher(CrawlFetcher):
         headers=None,
         timeout_s=None,
         retries=None,
+        fresh=False,
     ):
         assert retries == 0  # the waiting is done by the caller
         if self.busy:
