@@ -1,10 +1,12 @@
 """Finds company boards on hiring systems in the Common Crawl and Wayback Machine URL indexes, and in
 company lists.
 
-Runs once a month, when a new crawl appears. The Wayback Machine keeps every capture since the 2010s,
-so it is read once, a page at a time, resuming where a stopped run left off. Each hiring system's searches count as read only when
-all of them succeeded, so a failed one is tried again on the next run. New boards get one check call
-that sets their tier: a 404 makes a board dead, an empty list cold, any jobs active.
+Runs once a month, when a new crawl appears. Both indexes are read a page at a time: each page's boards
+are saved as it comes, with the next page to ask for, so a run that stops resumes there, and a busy index
+is waited out, not skipped. Common Crawl is read once per crawl; a hiring system counts as read when all
+its searches finished. The Wayback Machine keeps every capture since the 2010s, so it is read once. New
+boards get one check call that sets their tier: a 404 makes a board dead, an empty list cold, any jobs
+active.
 """
 
 from __future__ import annotations
@@ -36,20 +38,28 @@ CDX_QUERIES = (
     ("greenhouse", "job-boards.greenhouse.io/*", None),
     ("ashby", "jobs.ashbyhq.com/*", None),
     ("workable", "apply.workable.com/*", None),
+    ("smartrecruiters", "jobs.smartrecruiters.com/*", None),
+    ("smartrecruiters", "careers.smartrecruiters.com/*", None),
     ("workday", "myworkdayjobs.com", "domain"),
 )
-CHECKED_SYSTEMS = ("lever", "greenhouse", "ashby", "workable", "workday")
+CHECKED_SYSTEMS = (
+    "lever",
+    "greenhouse",
+    "ashby",
+    "workable",
+    "smartrecruiters",
+    "workday",
+)
 WAYBACK = "wayback"  # its source id in sources.csv
 WAYBACK_CDX = "https://web.archive.org/cdx/search/cdx"
 WAYBACK_TIMEOUT_S = (
     300  # their side scans the whole page for the filter, which can take minutes
 )
-WAYBACK_GAP_S = 30  # as in sources.csv; a busy answer doubles the wait from here
-WAYBACK_BUSY = (502, 503, 504)  # busy, or a search that timed out on their side
-WAYBACK_MAX_WAIT_S = 30 * 60  # the wait stops doubling here
-WAYBACK_HOURLY_S = (
-    60 * 60
-)  # still busy after the longest wait: ask once an hour from then on
+# Waiting out a busy index, Common Crawl's or the Wayback Machine's.
+INDEX_BUSY = (502, 503, 504)  # busy, or a search that timed out on their side
+BUSY_WAIT_S = 30  # a busy answer doubles the wait from here
+BUSY_MAX_WAIT_S = 30 * 60  # the wait stops doubling here
+BUSY_HOURLY_S = 60 * 60  # still busy after the longest wait: ask once an hour
 # (hiring system, url prefix, a board's front page). Only front pages are asked for, one row per board;
 # every job page ever captured would be millions of rows.
 WAYBACK_QUERIES = (
@@ -63,13 +73,16 @@ _LOCALE = re.compile(r"^[a-z]{2}-[A-Z]{2}$")
 _NOT_SLUGS = {"api", "j", "embed", "v0", "v1", "wday", "jobs", "careers"}
 ATS_LINK = re.compile(
     r"https?://(?:jobs\.lever\.co|(?:job-)?boards\.greenhouse\.io|jobs\.ashbyhq\.com|apply\.workable\.com|"
-    r"[a-z0-9-]+\.wd\d+\.myworkdayjobs\.com)/[^\s\"'<>)\]]*"
+    r"(?:jobs|careers)\.smartrecruiters\.com|[a-z0-9-]+\.wd\d+\.myworkdayjobs\.com)/[^\s\"'<>)\]]*"
 )
 _HOST_TO_ATS = (
     ("lever.co", "lever"),
     ("greenhouse.io", "greenhouse"),
     ("ashbyhq.com", "ashby"),
     ("workable.com", "workable"),
+    # Only the two hosts that hold company pages: www.smartrecruiters.com is the vendor's own site.
+    ("jobs.smartrecruiters.com", "smartrecruiters"),
+    ("careers.smartrecruiters.com", "smartrecruiters"),
     ("myworkdayjobs.com", "workday"),
 )
 
@@ -125,20 +138,14 @@ def discover(
     fetcher = Fetcher(cfg, run_started=datetime.now().astimezone())
     counts = {"found": 0, "new": 0, "checked": 0}
     try:
-        crawl = fetcher.get(SOURCE_ID, COLLINFO, kind="api").json()[0]
+        crawl = json.loads(_index_get(fetcher, SOURCE_ID, COLLINFO))[0]
         for ats in systems:
-            read = f"crawl_read:{ats}"
-            if not force and db.get_setting(conn, read) == crawl["id"]:
-                log.info("crawl %s already read for %s", crawl["id"], ats)
-            else:
-                boards, complete = _crawl_boards(fetcher, crawl["cdx-api"], ats)
-                counts["found"] += len(boards)
-                counts["new"] += _insert(conn, boards, found_via=crawl["id"])
-                if complete:
-                    db.set_setting(conn, read, crawl["id"])
-            found, new = _wayback_boards(conn, fetcher, ats, force=force)
-            counts["found"] += found
-            counts["new"] += new
+            for found, new in (
+                _crawl_boards(conn, fetcher, crawl, ats, force=force),
+                _wayback_boards(conn, fetcher, ats, force=force),
+            ):
+                counts["found"] += found
+                counts["new"] += new
         if only is None:
             for source in conn.execute(
                 "SELECT * FROM sources WHERE collector = 'company_list' AND enabled = 1"
@@ -156,38 +163,83 @@ def discover(
 
 
 def _crawl_boards(
-    fetcher: Fetcher, cdx_api: str, ats: str
-) -> tuple[list[tuple[str, str, dict[str, Any]]], bool]:
-    """One hiring system's boards in the crawl, each once (a crawl holds many links per board), and
-    whether every search finished. Boards from a search that failed partway are kept."""
-    boards: list[tuple[str, str, dict[str, Any]]] = []
+    conn: sqlite3.Connection,
+    fetcher: Fetcher,
+    crawl: dict[str, Any],
+    ats: str,
+    *,
+    force: bool,
+) -> tuple[int, int]:
+    """One hiring system's boards in a Common Crawl crawl, page by page, each board counted once (a crawl
+    holds many links per board). Each page's boards are saved as it comes, with the next page to ask for,
+    so a search that stops resumes there. The system counts as read for the crawl once all its searches
+    finished. Returns (found, new)."""
+    read = f"crawl_read:{ats}"
+    if force:
+        # A forced read that stops partway resumes like any other.
+        db.set_setting(conn, read, "")
+    elif db.get_setting(conn, read) == crawl["id"]:
+        log.info("crawl %s already read for %s", crawl["id"], ats)
+        return 0, 0
+    found = new = 0
     seen: set[tuple[str, str]] = set()
     complete = True
     for system, url_query, match_type in CDX_QUERIES:
         if system != ats:
             continue
-        params: dict[str, Any] = {"url": url_query, "output": "json", "fl": "url"}
+        query: dict[str, Any] = {"url": url_query, "output": "json", "fl": "url"}
         if match_type:
-            params["matchType"] = match_type
+            query["matchType"] = match_type
+        next_page = f"crawl_page:{url_query}"
+        if force:
+            db.set_setting(conn, next_page, _crawl_page(crawl["id"], 0))
+        start = number = _saved_crawl_page(conn, next_page, crawl["id"])
         try:
-            pages = fetcher.get(
-                SOURCE_ID, cdx_api, kind="api", params=params | {"showNumPages": "true"}
-            ).json()["pages"]
-            for number in range(int(pages)):
-                page = fetcher.get(
-                    SOURCE_ID, cdx_api, kind="api", params=params | {"page": number}
-                )
-                for line in page.text.splitlines():
+            count = _index_get(
+                fetcher, SOURCE_ID, crawl["cdx-api"], query | {"showNumPages": "true"}
+            )
+            pages = int(json.loads(count)["pages"])
+            for number in range(start, pages):
+                lines = _index_get(
+                    fetcher, SOURCE_ID, crawl["cdx-api"], query | {"page": number}
+                ).splitlines()
+                fresh = []  # the boards on this page not met earlier in this read
+                for line in lines:
                     if not line.strip():
                         continue
                     board = board_from_url(json.loads(line)["url"])
                     if board and board[0] == ats and board[:2] not in seen:
                         seen.add(board[:2])
-                        boards.append(board)
+                        fresh.append(board)
+                found += len(fresh)
+                new += _insert(conn, fresh, found_via=crawl["id"])
+                db.set_setting(conn, next_page, _crawl_page(crawl["id"], number + 1))
+                log.info(
+                    "Common Crawl %s page %d of %d: %d boards",
+                    url_query,
+                    number + 1,
+                    pages,
+                    len(fresh),
+                )
         except (FetchError, ValueError, KeyError) as exc:
-            log.warning("Common Crawl query %s failed: %r", url_query, exc)
+            log.warning(
+                "Common Crawl query %s stopped at page %d: %r", url_query, number, exc
+            )
             complete = False
-    return boards, complete
+    if complete:
+        db.set_setting(conn, read, crawl["id"])
+    return found, new
+
+
+def _crawl_page(crawl_id: str, page: int) -> str:
+    """The saved place in one search: the crawl it belongs to and the next page to ask for."""
+    return f"{crawl_id} {page}"
+
+
+def _saved_crawl_page(conn: sqlite3.Connection, key: str, crawl_id: str) -> int:
+    """The next page to ask for in this crawl: 0 when the saved place is from an older crawl."""
+    saved_crawl, _, page = (db.get_setting(conn, key) or "").partition(" ")
+    return int(page) if saved_crawl == crawl_id else 0
 
 
 def _wayback_boards(
@@ -241,29 +293,42 @@ def _wayback_boards(
 
 
 def _wayback_get(fetcher: Fetcher, params: dict[str, Any]) -> str:
+    return _index_get(
+        fetcher, WAYBACK, WAYBACK_CDX, params, timeout_s=WAYBACK_TIMEOUT_S
+    )
+
+
+def _index_get(
+    fetcher: Fetcher,
+    source_id: str,
+    url: str,
+    params: dict[str, Any] | None = None,
+    *,
+    timeout_s: float | None = None,
+) -> str:
     """One index request. Each busy answer (502, 503, 504) or lost request (a dropped connection, a
-    timeout) doubles the wait before asking again, from the 30 s gap up to 30 minutes, then asks once
-    an hour for as long as it takes. A success starts over at 30 s."""
-    wait = WAYBACK_GAP_S
+    timeout) doubles the wait before asking again, from 30 s up to 30 minutes, then asks once an hour
+    for as long as it takes. Any other failure is raised at once."""
+    wait = BUSY_WAIT_S
     while True:
         try:
             return fetcher.get(
-                WAYBACK,
-                WAYBACK_CDX,
+                source_id,
+                url,
                 kind="api",
                 params=params,
-                timeout_s=WAYBACK_TIMEOUT_S,
+                timeout_s=timeout_s,
                 retries=0,
             ).text
         except FetchError as exc:
-            if not (exc.status in WAYBACK_BUSY or isinstance(exc, NetworkError)):
+            if not (exc.status in INDEX_BUSY or isinstance(exc, NetworkError)):
                 raise
             wait = (
-                WAYBACK_HOURLY_S
-                if wait >= WAYBACK_MAX_WAIT_S
-                else min(wait * 2, WAYBACK_MAX_WAIT_S)
+                BUSY_HOURLY_S
+                if wait >= BUSY_MAX_WAIT_S
+                else min(wait * 2, BUSY_MAX_WAIT_S)
             )
-            log.info("Wayback index busy; asking again in %d s", wait)
+            log.info("%s index busy; asking again in %d s", source_id, wait)
             time.sleep(wait)
 
 

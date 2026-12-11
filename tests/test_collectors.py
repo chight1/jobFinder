@@ -717,6 +717,15 @@ def test_a_body_makes_the_search_a_post_with_the_page_merged_in():
         ("https://jobs.ashbyhq.com/notion", ("ashby", "notion", {})),
         ("https://apply.workable.com/j/ABC123", None),
         (
+            "https://jobs.smartrecruiters.com/BoschGroup/744000166402553-engineer",
+            ("smartrecruiters", "boschgroup", {}),
+        ),
+        (
+            "https://careers.smartrecruiters.com/Visa/tech",
+            ("smartrecruiters", "visa", {}),
+        ),
+        ("https://www.smartrecruiters.com/blog/hiring", None),
+        (
             "https://rakuten.wd1.myworkdayjobs.com/en-US/RakutenInc/job/Tokyo/X_1",
             (
                 "workday",

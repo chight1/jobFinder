@@ -119,6 +119,109 @@ class StoppingFetcher(CrawlFetcher):
         return super().get(source_id, url, kind=kind, params=params, headers=headers)
 
 
+CRAWL = {"id": "CC-1", "cdx-api": CDX}
+LEVER_SEARCH = {"url": "jobs.lever.co/*", "output": "json", "fl": "url"}
+LEVER_PLACE = (
+    "crawl_page:jobs.lever.co/*"  # the setting that holds the next page to ask for
+)
+
+
+def _crawl_pages(
+    cdx: str, lines_by_page: list[str]
+) -> tuple[dict[str, object], list[str]]:
+    """The index's answers for Lever's search (the page count and each page), and the page URLs."""
+    pages = [
+        str(httpx.URL(cdx, params=LEVER_SEARCH | {"page": n}))
+        for n in range(len(lines_by_page))
+    ]
+    count = str(httpx.URL(cdx, params=LEVER_SEARCH | {"showNumPages": "true"}))
+    return {count: {"pages": len(pages)}} | dict(zip(pages, lines_by_page)), pages
+
+
+def test_a_common_crawl_search_resumes_at_the_page_it_stopped_on(cfg, conn):
+    answers, page = _crawl_pages(
+        CDX,
+        [
+            "\n".join([_lever_line("acme"), _lever_line("acme")]),
+            _lever_line("vrchat"),
+            "\n".join([_lever_line("vrchat"), _lever_line("globex")]),
+        ],
+    )
+    fetcher = StoppingFetcher(answers, failing={page[1]})
+
+    assert discover._crawl_boards(conn, fetcher, CRAWL, "lever", force=False) == (1, 1)
+    assert db.get_setting(conn, LEVER_PLACE) == "CC-1 1"
+    assert db.get_setting(conn, "crawl_read:lever") is None  # page 0's board is saved
+
+    fetcher.failing = set()
+    assert discover._crawl_boards(conn, fetcher, CRAWL, "lever", force=False) == (2, 2)
+    assert fetcher.requests.count(page[0]) == 1  # not asked again
+    assert db.get_setting(conn, "crawl_read:lever") == "CC-1"
+    assert {
+        r["slug"]
+        for r in conn.execute("SELECT slug FROM companies WHERE found_via = 'CC-1'")
+    } == {"acme", "vrchat", "globex"}
+
+    asked = len(fetcher.requests)
+    assert discover._crawl_boards(conn, fetcher, CRAWL, "lever", force=False) == (0, 0)
+    assert len(fetcher.requests) == asked  # read once per crawl
+
+
+def test_a_new_crawl_is_read_from_its_first_page(cfg, conn):
+    answers, _ = _crawl_pages(CDX, [_lever_line("acme"), _lever_line("globex")])
+    newer_cdx = "https://index.example/CC-2-index"
+    newer_answers, newer_page = _crawl_pages(newer_cdx, [_lever_line("initech")])
+    fetcher = CrawlFetcher(answers | newer_answers)
+    discover._crawl_boards(conn, fetcher, CRAWL, "lever", force=False)
+    assert db.get_setting(conn, LEVER_PLACE) == "CC-1 2"
+
+    newer = {"id": "CC-2", "cdx-api": newer_cdx}
+    assert discover._crawl_boards(conn, fetcher, newer, "lever", force=False) == (1, 1)
+    assert (
+        newer_page[0] in fetcher.requests
+    )  # the older crawl's place does not carry over
+    assert db.get_setting(conn, "crawl_read:lever") == "CC-2"
+
+
+def test_a_stopped_forced_reread_of_a_crawl_resumes_on_the_next_run(cfg, conn):
+    answers, page = _crawl_pages(CDX, [_lever_line("acme"), _lever_line("globex")])
+    fetcher = StoppingFetcher(answers, failing=set())
+    discover._crawl_boards(conn, fetcher, CRAWL, "lever", force=False)
+
+    fetcher.failing = {page[1]}
+    discover._crawl_boards(conn, fetcher, CRAWL, "lever", force=True)  # from page 0
+    assert fetcher.requests.count(page[0]) == 2
+    assert db.get_setting(conn, LEVER_PLACE) == "CC-1 1"
+
+    fetcher.failing = set()
+    assert discover._crawl_boards(conn, fetcher, CRAWL, "lever", force=False) == (1, 0)
+    assert fetcher.requests.count(page[0]) == 2  # page 1 only
+    assert db.get_setting(conn, "crawl_read:lever") == "CC-1"
+
+
+def test_a_busy_common_crawl_index_is_waited_out_not_skipped(cfg, conn, monkeypatch):
+    answers, page = _crawl_pages(CDX, [_lever_line("acme"), _lever_line("globex")])
+
+    class BusyTwice(CrawlFetcher):
+        """Answers 504 to the first two requests for page 1."""
+
+        busy = 2
+
+        def get(self, source_id, url, *, params=None, **kwargs):
+            if str(httpx.URL(url, params=params)) == page[1] and self.busy:
+                self.busy -= 1
+                raise FetchError("HTTP 504 after 0 retries", 504)
+            return super().get(source_id, url, params=params, **kwargs)
+
+    waits = []
+    monkeypatch.setattr(discover.time, "sleep", waits.append)
+    fetcher = BusyTwice(answers)
+
+    assert discover._crawl_boards(conn, fetcher, CRAWL, "lever", force=False) == (2, 2)
+    assert waits == [60, 120]
+    assert db.get_setting(conn, "crawl_read:lever") == "CC-1"
+
+
 def test_the_wayback_index_resumes_at_the_page_it_stopped_on(cfg, conn):
     query = {"url": "jobs.lever.co/", "matchType": "prefix"}
     rows = query | {
