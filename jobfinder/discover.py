@@ -16,7 +16,7 @@ import logging
 import re
 import sqlite3
 import time
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from typing import Any
@@ -60,6 +60,7 @@ INDEX_BUSY = (502, 503, 504)  # busy, or a search that timed out on their side
 BUSY_WAIT_S = 30  # a busy answer doubles the wait from here
 BUSY_MAX_WAIT_S = 30 * 60  # the wait stops doubling here
 BUSY_HOURLY_S = 60 * 60  # still busy after the longest wait: ask once an hour
+INDEX_BUFFER_BYTES = 8192  # Common Crawl's index sends a page in buffers of this size
 # (hiring system, url prefix, a board's front page). Only front pages are asked for, one row per board;
 # every job page ever captured would be millions of rows.
 WAYBACK_QUERIES = (
@@ -200,8 +201,8 @@ def _crawl_boards(
             )
             pages = int(json.loads(count)["pages"])
             for number in range(start, pages):
-                lines = _index_get(
-                    fetcher, SOURCE_ID, crawl["cdx-api"], query | {"page": number}
+                lines = _whole_page(
+                    fetcher, crawl["cdx-api"], query | {"page": number}
                 ).splitlines()
                 fresh = []  # the boards on this page not met earlier in this read
                 for line in lines:
@@ -229,6 +230,42 @@ def _crawl_boards(
     if complete:
         db.set_setting(conn, read, crawl["id"])
     return found, new
+
+
+def _whole_page(fetcher: Fetcher, cdx_api: str, params: dict[str, Any]) -> str:
+    """One page of a Common Crawl search, whole.
+
+    Under load the index can stop sending a page partway and still answer 200. The body is then a whole
+    number of 8 KB buffers, nearly always ending mid-line. A page whose last line does not parse is asked
+    for again like a busy answer. One that parses but is a whole number of buffers may have been cut
+    exactly between two lines, so it counts only once a second answer has the same size."""
+    confirmed_size: int | None = None
+    while True:
+        page = _index_get(
+            fetcher,
+            SOURCE_ID,
+            cdx_api,
+            params,
+            cut_short=_ends_mid_line,
+            fresh=confirmed_size is not None,
+        )
+        size = len(page.encode("utf-8"))
+        if size % INDEX_BUFFER_BYTES or size == confirmed_size:
+            return page
+        confirmed_size = size
+
+
+def _ends_mid_line(page: str) -> bool:
+    """Whether a page of JSON lines stops partway through its last line."""
+    lines = page.strip().splitlines()
+    if not lines:
+        return False
+    last_line = lines[-1]
+    try:
+        json.loads(last_line)
+    except ValueError:
+        return True
+    return False
 
 
 def _crawl_page(crawl_id: str, page: int) -> str:
@@ -305,31 +342,40 @@ def _index_get(
     params: dict[str, Any] | None = None,
     *,
     timeout_s: float | None = None,
+    cut_short: Callable[[str], bool] | None = None,
+    fresh: bool = False,
 ) -> str:
-    """One index request. Each busy answer (502, 503, 504) or lost request (a dropped connection, a
-    timeout) doubles the wait before asking again, from 30 s up to 30 minutes, then asks once an hour
-    for as long as it takes. Any other failure is raised at once."""
+    """One index request. Each busy answer (502, 503, 504), lost request (a dropped connection, a
+    timeout) or answer that `cut_short` says is not whole doubles the wait before asking again, from
+    30 s up to 30 minutes, then asks once an hour for as long as it takes. Any other failure is raised
+    at once. The fetcher saves each page it gets and answers a repeat request from that copy; `fresh`
+    asks the index itself, and so does every request after a cut answer."""
     wait = BUSY_WAIT_S
     while True:
         try:
-            return fetcher.get(
+            answer = fetcher.get(
                 source_id,
                 url,
                 kind="api",
                 params=params,
                 timeout_s=timeout_s,
                 retries=0,
+                fresh=fresh,
             ).text
         except FetchError as exc:
             if not (exc.status in INDEX_BUSY or isinstance(exc, NetworkError)):
                 raise
-            wait = (
-                BUSY_HOURLY_S
-                if wait >= BUSY_MAX_WAIT_S
-                else min(wait * 2, BUSY_MAX_WAIT_S)
-            )
-            log.info("%s index busy; asking again in %d s", source_id, wait)
-            time.sleep(wait)
+            trouble = "is busy"
+        else:
+            if cut_short is None or not cut_short(answer):
+                return answer
+            trouble = "sent a page cut short"
+            fresh = True  # the saved copy is the cut one
+        wait = (
+            BUSY_HOURLY_S if wait >= BUSY_MAX_WAIT_S else min(wait * 2, BUSY_MAX_WAIT_S)
+        )
+        log.info("%s index %s; asking again in %d s", source_id, trouble, wait)
+        time.sleep(wait)
 
 
 def _company_list_boards(
