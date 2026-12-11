@@ -9,7 +9,6 @@ import DataView from "./views/DataView.vue";
 import HealthView from "./views/HealthView.vue";
 import JobsView from "./views/JobsView.vue";
 import JobView from "./views/JobView.vue";
-import PacketView from "./views/PacketView.vue";
 import SkillsView from "./views/SkillsView.vue";
 import { savedQuery, type FilteredPage } from "./filters";
 
@@ -49,12 +48,6 @@ export const router = createRouter({
       component: JobView,
       props: id,
       meta: { title: "Job" },
-    },
-    {
-      path: "/packets/:id(\\d+)",
-      component: PacketView,
-      props: id,
-      meta: { title: "Packet" },
     },
     {
       path: "/skills",

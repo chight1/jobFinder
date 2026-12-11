@@ -68,26 +68,6 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/packets/{job_id}": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * Packet
-     * @description The application packet drafted for a job marked apply.
-     */
-    get: operations["packet_packets__job_id__get"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
   "/activity": {
     parameters: {
       query?: never;
@@ -709,8 +689,6 @@ export interface components {
        * @description Jobs judged probably the same position
        */
       probably_same: number[];
-      /** Has Packet */
-      has_packet: boolean;
       /** Skills */
       skills: components["schemas"]["SkillChip"][];
     };
@@ -845,7 +823,7 @@ export interface components {
       at: string;
       /**
        * Kind
-       * @description extract, dupe or packet
+       * @description extract or dupe
        */
       kind: string;
       /** Seconds */
@@ -885,16 +863,6 @@ export interface components {
       label: string;
       /** On */
       on: boolean;
-    };
-    /** Packet */
-    Packet: {
-      /** Job Id */
-      job_id: number;
-      /**
-       * Text
-       * @description The application packet, as Markdown
-       */
-      text: string;
     };
     /** ProfileSkill */
     ProfileSkill: {
@@ -1367,37 +1335,6 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["TablePage"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  packet_packets__job_id__get: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        job_id: number;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["Packet"];
         };
       };
       /** @description Validation Error */

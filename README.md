@@ -20,8 +20,7 @@ sites) and the candidate's location (Japan) are built into the code.
 5. **Fact rules:** removes what the facts rule out. Every removal keeps its rule and the quote it was based on,
    and can be undone.
 6. **Score:** a fixed formula over pay, location, stack, seniority and working hours sorts every list.
-7. **List page:** filters, ratings and statuses for every kept job, and an application packet (resume version,
-   cover letter, screening answers, skill gaps) for each job marked to apply.
+7. **List page:** filters, ratings and statuses for every kept job.
 
 New company boards are found in the Common Crawl and Wayback Machine URL indexes and checked once before the
 nightly run fetches them. Each night 41 sources are collected: 27 job boards, 6 recruiter sites, 2 company career
@@ -71,9 +70,6 @@ commutable_cities = ["Nagoya"]  # as GeoNames spells them
 haskell = 3
 elixir = 2
 cobol = 1
-
-[packets]
-forbidden_names = []  # names that must never appear in an application packet
 ```
 
 Then create the folders and the database, load `sources.csv` and download the GeoNames place lists:
@@ -86,15 +82,14 @@ Settings, the schedule and the scoring weights are in `config.toml`.
 
 ## Running
 
-| Command                   | What it does                                                                   |
-| ------------------------- | ------------------------------------------------------------------------------ |
-| `jobfinder serve`         | the web app at http://localhost:8765                                           |
-| `jobfinder nightly`       | fetch every due source until 05:00, then score and back up                     |
-| `jobfinder process`       | the model worker: works the queue, then checks for more every minute           |
-| `jobfinder discover`      | find new company boards in Common Crawl, the Wayback Machine and company lists |
-| `jobfinder collect`       | run the collectors now                                                         |
-| `jobfinder rescore`       | re-apply the rules and the formula, with no model calls                        |
-| `jobfinder packet JOB_ID` | draft one application packet now                                               |
+| Command              | What it does                                                                   |
+| -------------------- | ------------------------------------------------------------------------------ |
+| `jobfinder serve`    | the web app at http://localhost:8765                                           |
+| `jobfinder nightly`  | fetch every due source until 05:00, then score and back up                     |
+| `jobfinder process`  | the model worker: works the queue, then checks for more every minute           |
+| `jobfinder discover` | find new company boards in Common Crawl, the Wayback Machine and company lists |
+| `jobfinder collect`  | run the collectors now                                                         |
+| `jobfinder rescore`  | re-apply the rules and the formula, with no model calls                        |
 
 `jobfinder --help` lists the rest.
 

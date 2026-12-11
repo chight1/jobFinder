@@ -1,13 +1,12 @@
 """Backups to a separate private git repo, and restoring from it.
 
 The database is saved as a text SQL dump, not the .db file: git then stores only the lines
-that changed each night, so a year of backups stays small. Packets are copied alongside.
+that changed each night, so a year of backups stays small.
 The page cache and GeoNames lists are left out; both can be downloaded again.
 """
 
 from __future__ import annotations
 
-import shutil
 import sqlite3
 import subprocess
 from dataclasses import dataclass
@@ -18,7 +17,6 @@ from jobfinder import db
 from jobfinder.config import Config
 
 DUMP_NAME = "jobfinder.sql"
-PACKETS_NAME = "packets"
 
 
 class BackupError(Exception):
@@ -52,7 +50,6 @@ def _backup(cfg: Config) -> str:
     if not (repo / ".git").is_dir():
         raise BackupError(f"{repo} is not a git repository")
     _write_dump(cfg.db_path, repo / DUMP_NAME)
-    _mirror(cfg.packets_dir, repo / PACKETS_NAME)
 
     _git(repo, "add", "-A")
     if not _git(repo, "status", "--porcelain"):
@@ -76,14 +73,6 @@ def _write_dump(db_path: Path, target: Path) -> None:
         conn.execute("COMMIT")
     finally:
         conn.close()
-
-
-def _mirror(source: Path, target: Path) -> None:
-    """Make target an exact copy of source, so deleted packets disappear from the backup too."""
-    if target.exists():
-        shutil.rmtree(target)
-    if source.exists():
-        shutil.copytree(source, target)
 
 
 def _git(repo: Path, *args: str) -> str:
@@ -118,5 +107,4 @@ def restore(cfg: Config, *, force: bool = False) -> Path:
         conn.executescript(dump.read_text(encoding="utf-8"))
     finally:
         conn.close()
-    _mirror(cfg.backup_dir / PACKETS_NAME, cfg.packets_dir)
     return cfg.db_path

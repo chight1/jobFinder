@@ -54,8 +54,6 @@ def profile() -> Profile:
         pay_floor_usd=100_000,
         commutable_cities=frozenset({"osaka", "kyoto"}),
         skills={"javascript": 3, "react": 3, "java": 2, "python": 1},
-        forbidden_names=("Project Orion",),
-        stand_in="a large-scale federal modernization program",
     )
 
 
@@ -76,8 +74,6 @@ def cfg(tmp_path: Path, profile: Profile) -> Config:
         profile=profile,
         profile_path=profile_path,
         data_dir=tmp_path / "data",
-        packets_dir=tmp_path / "packets",
-        resumes_dir=tmp_path / "resumes",
     )
 
 

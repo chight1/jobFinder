@@ -226,7 +226,7 @@ function factText(value: unknown): string {
 
     <section>
       <h2>Description</h2>
-      <pre v-if="job.description" class="packet">{{ job.description }}</pre>
+      <pre v-if="job.description" class="raw-text">{{ job.description }}</pre>
       <p v-else class="empty">No description stored.</p>
     </section>
   </template>

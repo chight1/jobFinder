@@ -53,7 +53,7 @@ watch(
     </RouterLink>
   </nav>
   <main>
-    <!-- A job's or packet's page starts fresh each time: keyed by path, so a query change keeps it.
+    <!-- A job's page starts fresh each time: keyed by path, so a query change keeps it.
          It comes first, so its heading is the first in main. -->
     <RouterView v-if="!route.meta.kept" :key="route.path" />
     <KeptPage

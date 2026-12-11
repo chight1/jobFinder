@@ -13,7 +13,6 @@ A Python program collects job postings every night, cuts the ones the candidate 
 5. Fact rules: the remaining cases the candidate can't take go to the removed pile
 6. Score by formula: every list is sorted by it
 7. List page: every kept job, best first, new ones on top
-8. Apply: a packet drafted for each job marked apply
 
 Each job goes down this path once, the night it first appears. Code rules cut the clear cases before the model reads anything; fact rules cut the rest once the model has read the posting. Every removed job waits in the removed pile with its rule and quote.
 
@@ -23,7 +22,7 @@ Python 3.12, one package named jobfinder, one SQLite file and one command-line e
 
 | Module     | Job                                                                                                                           | Libraries                                                                                         |
 | ---------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| cli        | Commands: init, nightly, collect, discover, process, rescore, reextract, packet, serve                                        | standard library                                                                                  |
+| cli        | Commands: init, nightly, collect, discover, process, rescore, reextract, serve                                                | standard library                                                                                  |
 | config     | Reads config.toml (settings, weights, schedule) and profile.toml (the candidate's skills, pay floor and commutable cities)    | tomllib                                                                                           |
 | db         | Schema, migrations, queries. SQLite in WAL mode (write-ahead logging), so the list page can read while the nightly run writes | sqlite3                                                                                           |
 | fetch      | The only door to the network: per-site rate limits, retries, backoff, raw-page cache                                          | httpx                                                                                             |
@@ -35,15 +34,12 @@ Python 3.12, one package named jobfinder, one SQLite file and one command-line e
 | llm        | Talks to the local model and validates its output                                                                             | httpx, pydantic                                                                                   |
 | score      | Formula scoring                                                                                                               | standard library                                                                                  |
 | web        | The list page: a JSON API and the Vue app it serves                                                                           | FastAPI with Pydantic models, uvicorn; Vue 3, TypeScript, Vite, Vue Router, openapi-fetch, Vitest |
-| packets    | Application packets                                                                                                           | llm                                                                                               |
 
 **Files on disk**
 
 - data/jobfinder.db: the database
 - data/raw/SOURCE/HASH.html.gz: saved raw responses
 - data/geonames/: city and country lists
-- profile/resumes/: resume versions in Markdown
-- packets/JOB_ID.md: generated application packets
 - config.toml, profile.toml, and sources.csv, built from the Source list at the end of this doc
 
 ## Data model
@@ -60,7 +56,6 @@ One SQLite file. A **sighting** is one place a posting was seen; a **job** is th
 | company_aliases | alias_norm, company_norm                                                                                                                                                                                                                                    | Hand-kept company name aliases                                   |
 | fetch_log       | source_id, url, status, bytes, ms, at, error                                                                                                                                                                                                                | Every request, for politeness and health                         |
 | runs            | id, started_at, ended_at, counts (JSON)                                                                                                                                                                                                                     | One row per nightly run (fetching only)                          |
-| packets         | job_id, resume_file, letter, answers (JSON), gaps (JSON), made_at                                                                                                                                                                                           | One per job marked apply                                         |
 | settings        | key, value                                                                                                                                                                                                                                                  | Last list visit, the crawl each hiring system was last read from |
 
 **Job stage** moves one way: new → code_removed, or queued → extracted → removed, kept or japanese. japanese is a job that passes every rule but requires Japanese: the backup list for when the English jobs run out. A button at the end of each card's buttons moves a job to the other list by hand ("Japanese" on a main-list job, "Not Japanese" on a Japanese one) (japanese_override), which wins over the model's answer and survives a rescore. A failed extraction is extract_failed and stays visible.
@@ -85,9 +80,8 @@ Task Scheduler starts "jobfinder nightly" at 01:00. The nightly run only fetches
 
 **Model worker, always on.** "jobfinder process" is started at logon by its own scheduled task, hidden, and never stops by itself. It always takes the highest-priority work first:
 
-1. Packets for jobs marked apply
-2. Borderline duplicate pairs
-3. Extraction of queued jobs, highest prescore first
+1. Borderline duplicate pairs
+2. Extraction of queued jobs, highest prescore first
 
 Each extraction applies the removal rules and the formula to that job, so the list page shows it as soon as it is done. With no work left, the worker looks again every minute. Only one model worker runs at a time (an OS lock on data/model.lock); a second one leaves the queue to the first and exits. When the model server fails, the worker waits a minute and tries again.
 
@@ -95,7 +89,7 @@ Each extraction applies the removal rules and the formula to that job, so the li
 
 **The first night is bigger.** Everything open is new, so the first pull and the extraction backlog take a while; the worker keeps going until the queue is empty.
 
-**By hand, any time:** "jobfinder process --minutes 60" runs a worker for an hour when the always-on one is not running; "jobfinder collect --source NAME" runs one source; "jobfinder packet JOB_ID" drafts one packet now; "jobfinder rescore" re-applies the formula in seconds, with no model calls.
+**By hand, any time:** "jobfinder process --minutes 60" runs a worker for an hour when the always-on one is not running; "jobfinder collect --source NAME" runs one source; "jobfinder rescore" re-applies the formula in seconds, with no model calls.
 
 ## Fetching and politeness
 
@@ -321,15 +315,14 @@ There is no model ranking on top of the score. A pairwise comparator (the model 
 
 "jobfinder serve" runs a local web page at localhost:8765: a Vue 3 + TypeScript app in web/, built with Vite (`npm run build`), over a JSON API under /api. The API is FastAPI routes with Pydantic response models, documented at /api/docs. The app's TypeScript types are generated from that API's OpenAPI schema (`npm run types`), so the two cannot drift apart. The API reads the database directly, so the page is always current. The jobs table adds jobs live: every 10 seconds the page asks the API for jobs listed since its last answer and slots them in by score, highlighted briefly. Filters, searches and pages live in the URL, so a view survives a reload and can be linked to. The browser also remembers the last filters of the jobs table and of the Skills page, each its own, so a bare /jobs or /skills (the tab) opens where the last visit left off.
 
-| View         | Shows                                                                                                                                                                                                                                                                                                                                                                                                          |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Jobs         | every job in one table, best first (at most 500 at a time), narrowed by filters; see The jobs table                                                                                                                                                                                                                                                                                                            |
-| Health       | the model worker's state with Pause, Stop and Play; per-source status (see Health and errors); and the last backup with a "Back up now" button                                                                                                                                                                                                                                                                 |
-| Activity     | what each running command and worker is doing right now, queue progress, the latest web requests and model calls mixed in time order, and the end of the log; refreshes every 5 seconds                                                                                                                                                                                                                        |
-| Skills       | every skill named by the jobs the filters let through, most common first, with the candidate's level beside each; the filters are the jobs table's, in the same rail with the same defaults, and only jobs the model has read are counted; changing a level (or adding a skill) saves it to profile.toml with its comments kept and rescores the jobs; the model worker reads the skills again before each job |
-| Data         | every table, read-only: newest rows first, 50 a page, with a search across all columns                                                                                                                                                                                                                                                                                                                         |
-| Job (#id)    | one job in full: state, removal rule and quote, score parts, every extracted fact and its evidence, every place it was seen, model calls, duplicate results, and the description                                                                                                                                                                                                                               |
-| Packet (#id) | the application packet drafted for a job marked apply                                                                                                                                                                                                                                                                                                                                                          |
+| View      | Shows                                                                                                                                                                                                                                                                                                                                                                                                          |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Jobs      | every job in one table, best first (at most 500 at a time), narrowed by filters; see The jobs table                                                                                                                                                                                                                                                                                                            |
+| Health    | the model worker's state with Pause, Stop and Play; per-source status (see Health and errors); and the last backup with a "Back up now" button                                                                                                                                                                                                                                                                 |
+| Activity  | what each running command and worker is doing right now, queue progress, the latest web requests and model calls mixed in time order, and the end of the log; refreshes every 5 seconds                                                                                                                                                                                                                        |
+| Skills    | every skill named by the jobs the filters let through, most common first, with the candidate's level beside each; the filters are the jobs table's, in the same rail with the same defaults, and only jobs the model has read are counted; changing a level (or adding a skill) saves it to profile.toml with its comments kept and rescores the jobs; the model worker reads the skills again before each job |
+| Data      | every table, read-only: newest rows first, 50 a page, with a search across all columns                                                                                                                                                                                                                                                                                                                         |
+| Job (#id) | one job in full: state, removal rule and quote, score parts, every extracted fact and its evidence, every place it was seen, model calls, duplicate results, and the description                                                                                                                                                                                                                               |
 
 **The jobs table** works like a ServiceNow list: one table of every job, and filters instead of separate lists. Each filter is a set of on/off options, any combination, and a job shows when an option that is on matches it in every filter. The filters live in jobfinder/web/filters.py, each option with its own SQL condition; the API's query parameters and the page's filter bar are both built from that list, so a new filter is one entry there. The filters sit in a rail left of the list, which stays in view and scrolls on its own: rating as dots, every other filter as a section that opens to a checklist and, closed, says what is on ("No status", "Any", "3 of 7"); the browser remembers which sections are open. Above the list, a results bar holds the count, the sort, and "Copy top 3 links" (the first three postings' links, one per line). On a narrow window the rail sits above the list.
 
@@ -349,32 +342,13 @@ Workers report what they are doing in an activity table as they go, with their p
 
 **Rating:** three dots in each tile's top-right corner (green, yellow, red) mark how much the candidate likes a job, and clicking the chosen color again clears it. A rating is separate from status, and a rated job gets a matching colored edge, so a long list is easy to scan. The rating saves at once, without reloading the page.
 
-**Buttons** set the job's status and time at once, without reloading the page. "Apply" also queues a packet. After any button, the table asks again, so a job its filters no longer let through leaves it. An undo bar at the bottom then names the change for 10 seconds (longer while the pointer or focus is on it) and takes it back: an earlier status returns with its own date and follow-up, a rating or list move goes back, and a blacklisting comes off the list. Restore has no undo, since the job is already on its way to the model.
+**Buttons** set the job's status and time at once, without reloading the page. After any button, the table asks again, so a job its filters no longer let through leaves it. An undo bar at the bottom then names the change for 10 seconds (longer while the pointer or focus is on it) and takes it back: an earlier status returns with its own date and follow-up, a rating or list move goes back, and a blacklisting comes off the list. Restore has no undo, since the job is already on its way to the model.
 
 **Follow-up:** marking a job applied sets a follow-up date, 10 days later by default (set in config.toml). It shows on the job's card.
 
-## Application packets
-
-Each job marked apply gets a packet in the next model window, or right away with "jobfinder packet JOB_ID". Every application is submitted by hand.
-
-| Part              | Made by | How                                                                                                                                                |
-| ----------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Resume version    | code    | Picked from profile/resumes by primary language: the frontend file for React and JavaScript, the backend file for Java, the general file otherwise |
-| Cover letter      | model   | From the trimmed posting, the job's facts and the chosen resume; 250 words or fewer                                                                |
-| Screening answers | model   | Only for questions printed in the posting itself                                                                                                   |
-| Gap list          | code    | Stack items missing from profile.toml, plus years asked minus the candidate's years                                                                |
-
-**Rules for the model's text:**
-
-- English only.
-- Never use a name from forbidden_names in profile.toml; use the profile's stand_in description instead.
-- Use only facts from the resume and profile.toml. Nothing invented.
-
-**Output:** a packets row plus packets/JOB_ID.md, linked from the job's row on the list page.
-
 ## Backups
 
-The database and packets are backed up to a separate private repo, jobFinder-data, kept in a folder next to this one ([backup] in config.toml). "jobfinder backup" writes the database as a text SQL dump, so git stores only each night's changed lines, copies packets/, commits and pushes. The nightly run calls it at the end; the Health view has a "Back up now" button and shows the last backup's time and result. The page cache and GeoNames lists are not backed up, since both download again. "jobfinder restore" rebuilds jobfinder.db from the dump and keeps any existing database as jobfinder.db.bak.
+The database is backed up to a separate private repo, jobFinder-data, kept in a folder next to this one ([backup] in config.toml). "jobfinder backup" writes the database as a text SQL dump, so git stores only each night's changed lines, commits and pushes. The nightly run calls it at the end; the Health view has a "Back up now" button and shows the last backup's time and result. The page cache and GeoNames lists are not backed up, since both download again. "jobfinder restore" rebuilds jobfinder.db from the dump and keeps any existing database as jobfinder.db.bak.
 
 ## Health and errors
 
@@ -397,7 +371,7 @@ Each step ends with something that runs.
 2. **Thin slice, end to end:** Himalayas (JSON API), TokyoDev and Japan Dev (HTML), and the Greenhouse collector on 20 boards taken from the Japan Dev company list. They run through code rules, dedupe levels 1 and 2, extraction, removal, scoring and the list page. From here on the list is real.
 3. **Every feed, JSON API and hiring-system collector,** plus company discovery and board tiers.
 4. **Plain-page collectors,** reusing the jpjobs package (Python, version 0.2.0) where it already covers a board.
-5. **Dedupe level 3 and packets.**
+5. **Dedupe level 3.**
 6. **The browser sites,** last: the most work for the least new volume.
 
 **Testing**
@@ -410,7 +384,6 @@ Each step ends with something that runs.
 ## Open items
 
 - [ ] Fill in profile.toml: skills with levels 1 to 3, years of professional experience, and the commutable city list
-- [ ] Write the resume versions in profile/resumes: frontend, backend, general
 - [ ] Pick the local model server and model; the first night measures seconds per job
 
 ## Source list
