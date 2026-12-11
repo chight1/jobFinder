@@ -36,9 +36,18 @@ CDX_QUERIES = (
     ("greenhouse", "job-boards.greenhouse.io/*", None),
     ("ashby", "jobs.ashbyhq.com/*", None),
     ("workable", "apply.workable.com/*", None),
+    ("smartrecruiters", "jobs.smartrecruiters.com/*", None),
+    ("smartrecruiters", "careers.smartrecruiters.com/*", None),
     ("workday", "myworkdayjobs.com", "domain"),
 )
-CHECKED_SYSTEMS = ("lever", "greenhouse", "ashby", "workable", "workday")
+CHECKED_SYSTEMS = (
+    "lever",
+    "greenhouse",
+    "ashby",
+    "workable",
+    "smartrecruiters",
+    "workday",
+)
 WAYBACK = "wayback"  # its source id in sources.csv
 WAYBACK_CDX = "https://web.archive.org/cdx/search/cdx"
 WAYBACK_TIMEOUT_S = (
@@ -63,13 +72,16 @@ _LOCALE = re.compile(r"^[a-z]{2}-[A-Z]{2}$")
 _NOT_SLUGS = {"api", "j", "embed", "v0", "v1", "wday", "jobs", "careers"}
 ATS_LINK = re.compile(
     r"https?://(?:jobs\.lever\.co|(?:job-)?boards\.greenhouse\.io|jobs\.ashbyhq\.com|apply\.workable\.com|"
-    r"[a-z0-9-]+\.wd\d+\.myworkdayjobs\.com)/[^\s\"'<>)\]]*"
+    r"(?:jobs|careers)\.smartrecruiters\.com|[a-z0-9-]+\.wd\d+\.myworkdayjobs\.com)/[^\s\"'<>)\]]*"
 )
 _HOST_TO_ATS = (
     ("lever.co", "lever"),
     ("greenhouse.io", "greenhouse"),
     ("ashbyhq.com", "ashby"),
     ("workable.com", "workable"),
+    # Only the two hosts that hold company pages: www.smartrecruiters.com is the vendor's own site.
+    ("jobs.smartrecruiters.com", "smartrecruiters"),
+    ("careers.smartrecruiters.com", "smartrecruiters"),
     ("myworkdayjobs.com", "workday"),
 )
 
