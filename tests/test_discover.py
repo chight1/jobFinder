@@ -222,6 +222,60 @@ def test_a_busy_common_crawl_index_is_waited_out_not_skipped(cfg, conn, monkeypa
     assert db.get_setting(conn, "crawl_read:lever") == "CC-1"
 
 
+class TurnsFetcher(CrawlFetcher):
+    """Answers each URL in `turns` with its bodies in turn, staying on the last one."""
+
+    def __init__(self, responses, turns: dict[str, list[str]]) -> None:
+        super().__init__(responses)
+        self.turns = turns
+
+    def get(self, source_id, url, *, params=None, **kwargs):
+        full = str(httpx.URL(url, params=params)) if params else url
+        if full not in self.turns:
+            return super().get(source_id, url, params=params, **kwargs)
+        self.requests.append(full)
+        bodies = self.turns[full]
+        return Page(full, 200, bodies.pop(0) if len(bodies) > 1 else bodies[0])
+
+
+def _one_buffer(first_line: str) -> str:
+    """Whole lines that add up to exactly one of the index's buffers, starting with this line."""
+    padding = discover.INDEX_BUFFER_BYTES - len(f"{first_line}\n{_lever_line('')}")
+    return f"{first_line}\n{_lever_line('x' * padding)}"
+
+
+def test_a_page_the_index_cut_mid_line_is_asked_for_again(cfg, conn, monkeypatch):
+    answers, page = _crawl_pages(CDX, [""])
+    whole = "\n".join([_lever_line("acme"), _lever_line("globex")])
+    fetcher = TurnsFetcher(answers, {page[0]: [whole[:-20], whole]})
+    waits = []
+    monkeypatch.setattr(discover.time, "sleep", waits.append)
+
+    assert discover._crawl_boards(conn, fetcher, CRAWL, "lever", force=False) == (2, 2)
+    assert waits == [60]  # waited out like a busy answer
+    assert fetcher.requests.count(page[0]) == 2
+
+
+def test_a_page_cut_between_two_lines_is_caught_by_its_size(cfg, conn):
+    answers, page = _crawl_pages(CDX, [""])
+    cut = _one_buffer(_lever_line("acme"))  # every line whole, but one buffer exactly
+    whole = f"{cut}\n{_lever_line('globex')}"
+    fetcher = TurnsFetcher(answers, {page[0]: [cut, whole]})
+
+    assert len(cut.encode()) == discover.INDEX_BUFFER_BYTES
+    assert discover._crawl_boards(conn, fetcher, CRAWL, "lever", force=False) == (3, 3)
+    assert "globex" in _tiers(conn)
+
+
+def test_a_whole_page_of_exactly_one_buffer_counts_once_it_comes_twice(cfg, conn):
+    answers, page = _crawl_pages(CDX, [""])
+    fetcher = TurnsFetcher(answers, {page[0]: [_one_buffer(_lever_line("acme"))]})
+
+    assert discover._crawl_boards(conn, fetcher, CRAWL, "lever", force=False) == (2, 2)
+    assert fetcher.requests.count(page[0]) == 2
+    assert db.get_setting(conn, "crawl_read:lever") == "CC-1"
+
+
 def test_the_wayback_index_resumes_at_the_page_it_stopped_on(cfg, conn):
     query = {"url": "jobs.lever.co/", "matchType": "prefix"}
     rows = query | {
