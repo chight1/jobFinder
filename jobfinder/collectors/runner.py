@@ -121,7 +121,7 @@ class Runner:
         config = db.loads(source["config"], {}) | db.loads(board["extra"], {})
         ctx = self._context(source["id"], config, dict(board))
         try:
-            listing = collector.list_postings(ctx, db.loads(board["cursor"]))
+            listing = collectors.list_board(collector, ctx, db.loads(board["cursor"]))
         except BoardGone:
             self._mark_board(board, job_count=None)
             return Tally(status="board gone")
