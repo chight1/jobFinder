@@ -306,7 +306,7 @@ class Fetcher:
                     if status == 200:
                         self._cache_write(cache_path, page.text)
                     return page
-                raise FetchError(f"HTTP {status} for {full_url}")
+                raise FetchError(f"HTTP {status} for {full_url}", status)
         raise AssertionError("unreachable")
 
     def _retry_after_s(self, resp: httpx.Response) -> float:

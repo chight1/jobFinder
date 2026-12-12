@@ -454,7 +454,8 @@ def check_new_boards(
                     board=dict(board),
                 )
                 try:
-                    count = len(collector.list_postings(ctx, None).seen_ids)
+                    listing = collectors.list_board(collector, ctx, None)
+                    count = len(listing.seen_ids)
                     tier = "active" if count else "cold"
                 except BoardGone:
                     count, tier = 0, "dead"

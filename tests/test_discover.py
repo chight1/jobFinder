@@ -539,6 +539,28 @@ def test_a_broken_board_check_skips_only_that_board(cfg, conn):
     }  # acme is asked again next time
 
 
+@pytest.mark.parametrize("status", [401, 422])
+def test_a_board_that_is_not_public_is_dead(cfg, conn, status):
+    _new_lever_boards(conn, "acme", "globex")
+    fetcher = CheckFetcher({"acme": FetchError(f"HTTP {status}", status), "globex": []})
+
+    assert discover.check_new_boards(cfg, fetcher, ("lever",)) == 2
+    assert _tiers(conn) == {"acme": "dead", "globex": "cold"}
+
+
+def test_the_fetcher_names_the_status_a_board_check_goes_by(cfg, conn):
+    cfg = dataclasses.replace(
+        cfg, fetch=cfg.fetch | {"api_gap_s": 0, "api_jitter_s": 0}
+    )
+    fetcher = Fetcher(cfg, run_started=discover.datetime.now().astimezone())
+    refuse = httpx.MockTransport(lambda request: httpx.Response(422))
+    fetcher._local.client = httpx.Client(transport=refuse)
+
+    with pytest.raises(FetchError) as refused:
+        fetcher.get("lever", "https://api.lever.co/v0/postings/acme", kind="api")
+    assert refused.value.status == 422
+
+
 def test_pushback_ends_the_checks_on_a_shared_host(cfg, conn):
     _new_lever_boards(conn, "acme", "globex")
     fetcher = CheckFetcher({"acme": SourceBlocked("HTTP 429", 429), "globex": []})

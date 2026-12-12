@@ -306,6 +306,29 @@ class BrokenBoardFetcher(FakeFetcher):
         return super().get(source_id, url, **kwargs)
 
 
+class NotPublicBoardFetcher(FakeFetcher):
+    """Answers a 422 for one board's list."""
+
+    def get(self, source_id, url, **kwargs):
+        if url == BOARD_URL:
+            raise FetchError("HTTP 422 for " + url, 422)
+        return super().get(source_id, url, **kwargs)
+
+
+def test_a_board_that_is_not_public_goes_dead(conn, cfg, gaz):
+    runner = _setup(conn, cfg, gaz, {})
+    runner.s.fetcher = NotPublicBoardFetcher({})
+    source = conn.execute("SELECT * FROM sources WHERE id = 'greenhouse'").fetchone()
+
+    tally = nightly._run_source(runner.s, source)
+
+    board = conn.execute(
+        "SELECT tier, dead_streak FROM companies WHERE slug = 'acme'"
+    ).fetchone()
+    assert (board["tier"], board["dead_streak"]) == ("dead", 1)
+    assert tally.errors == 0  # an answer, not a failure
+
+
 def test_a_broken_board_skips_only_that_board(conn, cfg, gaz):
     globex = "https://boards-api.greenhouse.io/v1/boards/globex/jobs"
     runner = _setup(conn, cfg, gaz, {})

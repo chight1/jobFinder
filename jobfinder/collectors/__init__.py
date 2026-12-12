@@ -16,11 +16,15 @@ from datetime import UTC, datetime
 from types import ModuleType
 from typing import Any
 
-from jobfinder.fetch import Fetcher
+from jobfinder.fetch import Fetcher, FetchError
+
+# A board's list call answered that the board is not public: it wants a login (401), or its address
+# names no public career site (422). Asking again the next night gets the same answer.
+NOT_PUBLIC = frozenset({401, 422})
 
 
 class BoardGone(Exception):
-    """The board answered 404: the company no longer uses this hiring system there."""
+    """The board answered 404, or that it is not public: the company has no board to read there."""
 
 
 class PostingGone(Exception):
@@ -101,6 +105,16 @@ BOARD_COLLECTORS = frozenset(
 def get(collector: str) -> ModuleType:
     """The module for a collector type. Imported on demand: the browser one needs Playwright."""
     return importlib.import_module(f"jobfinder.collectors.{_MODULES[collector]}")
+
+
+def list_board(collector: ModuleType, ctx: Context, cursor: dict | None) -> Listing:
+    """A company board's postings. A board that answers it is not public is gone, like one that answers 404."""
+    try:
+        return collector.list_postings(ctx, cursor)
+    except FetchError as exc:
+        if exc.status in NOT_PUBLIC:
+            raise BoardGone(ctx.board["slug"]) from exc
+        raise
 
 
 # --- small parsing helpers shared by collectors -------------------------------------------
