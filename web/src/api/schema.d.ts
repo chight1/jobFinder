@@ -715,6 +715,11 @@ export interface components {
        * @description Jobs judged probably the same position
        */
       probably_same: number[];
+      /**
+       * From Board
+       * @description Seen on a company's own board, which blacklisting the employer can block
+       */
+      from_board: boolean;
       /** Skills */
       skills: components["schemas"]["SkillChip"][];
     };

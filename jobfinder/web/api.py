@@ -33,7 +33,9 @@ Status = Literal[
 Rating = Literal["green", "yellow", "red"]
 MAX_JOBS = 500  # a page this long is already more than anyone reads; filters narrow it
 _JOB_COLUMNS = """
-    SELECT j.*, s.title, s.company_raw, s.location_raw, s.url, src.name AS source_name
+    SELECT j.*, s.title, s.company_raw, s.location_raw, s.url, src.name AS source_name,
+           EXISTS (SELECT 1 FROM sightings seen WHERE seen.job_id = j.id AND seen.board_id IS NOT NULL)
+               AS from_board
     FROM jobs j
     JOIN sightings s ON s.id = j.primary_sighting_id
     JOIN sources src ON src.id = s.source_id
@@ -140,6 +142,9 @@ class JobCard(BaseModel):
     others: list[Link] = Field(description="Other places the same job was seen")
     probably_same: list[int] = Field(
         description="Jobs judged probably the same position"
+    )
+    from_board: bool = Field(
+        description="Seen on a company's own board, which blacklisting the employer can block"
     )
     skills: list[SkillChip]
 
@@ -680,6 +685,7 @@ def create_api(cfg: Config, gazetteer: Callable[[], Gazetteer]) -> FastAPI:
             source=row["source_name"],
             others=others,
             probably_same=probably_same,
+            from_board=bool(row["from_board"]),
             skills=[
                 SkillChip(
                     name=s,

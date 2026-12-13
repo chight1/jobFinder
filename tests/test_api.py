@@ -315,6 +315,18 @@ def test_blacklisting_an_employer_blocks_the_boards_only_it_posts_on(client, con
     assert _tiers(conn) == {"acme": "active", "group": "active"}
 
 
+def test_a_card_says_whether_its_job_came_from_a_company_board(client, conn):
+    board = _add_board(conn, "globex")
+    _add_job(conn, "Globex", "globex", "Platform Engineer", board)
+    conn.execute("UPDATE jobs SET stage = 'kept' WHERE company_norm = 'globex'")
+
+    from_board = {
+        job["title"]: job["from_board"]
+        for job in client.get("/api/jobs").json()["jobs"]
+    }
+    assert from_board == {"Backend Engineer": False, "Platform Engineer": True}
+
+
 def test_a_board_whose_postings_arrive_after_the_blacklisting_is_blocked_by_the_next_run(
     client, conn
 ):
