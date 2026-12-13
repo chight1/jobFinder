@@ -241,6 +241,18 @@ MIGRATIONS: list[str] = [
     -- Application packets are gone: "apply" is only a status.
     DROP TABLE packets;
     """,
+    """
+    -- A company board that only blacklisted employers post on is blocked: no run asks it again
+    -- (jobfinder.blacklist.sync_boards keeps this true from here on).
+    UPDATE companies SET tier = 'blocked'
+    WHERE tier NOT IN ('blocked', 'dropped')
+      AND EXISTS (SELECT 1 FROM sightings s WHERE s.board_id = companies.id)
+      AND NOT EXISTS (
+          SELECT 1 FROM sightings s JOIN jobs j ON j.id = s.job_id
+          WHERE s.board_id = companies.id
+            AND (j.company_norm IS NULL OR j.company_norm NOT IN (SELECT company_norm FROM blacklist))
+      );
+    """,
 ]
 
 

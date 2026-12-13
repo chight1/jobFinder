@@ -345,8 +345,8 @@ export interface paths {
     put?: never;
     /**
      * Blacklist Employer
-     * @description Blacklist this job's employer: its jobs are hidden now, and the ones later runs find are
-     *     code-removed.
+     * @description Blacklist this job's employer: its jobs are hidden now, the ones later runs find are
+     *     code-removed, and a company board only blacklisted employers post on is no longer collected.
      */
     post: operations["blacklist_employer_jobs__job_id__blacklist_post"];
     delete?: never;
@@ -366,7 +366,8 @@ export interface paths {
     put?: never;
     /**
      * Unblacklist
-     * @description Take an employer off the blacklist; its jobs come back where they were.
+     * @description Take an employer off the blacklist; its jobs come back where they were and its boards are
+     *     collected again.
      */
     post: operations["unblacklist_blacklist_remove_post"];
     delete?: never;
@@ -471,6 +472,11 @@ export interface components {
        * @description Jobs from this employer the blacklist hides
        */
       hidden: number;
+      /**
+       * Boards
+       * @description The company boards this employer's jobs came from
+       */
+      boards: components["schemas"]["BlacklistedBoard"][];
     };
     /** Blacklisted */
     Blacklisted: {
@@ -486,6 +492,26 @@ export interface components {
        * @description Stored jobs from this employer that were hidden
        */
       hidden: number;
+      /**
+       * Boards Blocked
+       * @description Company boards no run asks again, since only blacklisted employers post on them
+       */
+      boards_blocked: number;
+    };
+    /** BlacklistedBoard */
+    BlacklistedBoard: {
+      /**
+       * Ats
+       * @description The hiring system the board is on
+       */
+      ats: string;
+      /** Slug */
+      slug: string;
+      /**
+       * Blocked
+       * @description No run asks this board again. False when another employer also posts on it
+       */
+      blocked: boolean;
     };
     /** DupePair */
     DupePair: {
@@ -1199,6 +1225,11 @@ export interface components {
        * @description Jobs that came back
        */
       restored: number;
+      /**
+       * Boards Unblocked
+       * @description Company boards the runs ask again
+       */
+      boards_unblocked: number;
     };
     /** ValidationError */
     ValidationError: {

@@ -109,7 +109,8 @@ async function restore(job: JobCard): Promise<undefined> {
   announce(`Restored ${job.title}`);
 }
 
-/** Hide every job from this employer, now and in later runs. The Blacklist page brings them back. */
+/** Hide every job from this employer, now and in later runs, and stop collecting the company boards
+ * only blacklisted employers post on. The Blacklist page brings them back. */
 async function blacklistEmployer(job: JobCard): Promise<Undo | undefined> {
   const { data } = await api.POST("/jobs/{job_id}/blacklist", {
     params: { path: { job_id: job.id } },
@@ -120,8 +121,11 @@ async function blacklistEmployer(job: JobCard): Promise<Undo | undefined> {
     removal_rule: "blacklisted",
     removal_quote: data.company,
   });
+  const boards = data.boards_blocked
+    ? `, ${data.boards_blocked} ${data.boards_blocked === 1 ? "board" : "boards"} no longer collected`
+    : "";
   return done(
-    `Blacklisted ${data.company}: ${data.hidden} ${data.hidden === 1 ? "job" : "jobs"} hidden`,
+    `Blacklisted ${data.company}: ${data.hidden} ${data.hidden === 1 ? "job" : "jobs"} hidden${boards}`,
     async () => {
       const { data: off } = await api.POST("/blacklist/remove", {
         body: { company_norm: data.company_norm },

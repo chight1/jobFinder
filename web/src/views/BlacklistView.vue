@@ -4,7 +4,9 @@ import { announce } from "../announce";
 import { api, type BlacklistEntry } from "../api/client";
 import { onShownAgain } from "../shown";
 
-// Employers blacklisted from a job card. Removing one brings its jobs back where they were.
+// Employers blacklisted from a job card. Removing one brings its jobs back where they were. Each
+// employer's company boards are listed with their state: not collected (only blacklisted employers
+// post there) or still collected (another employer posts there too).
 const entries = ref<BlacklistEntry[] | null>(null);
 const failed = ref(false);
 const busy = ref<string | null>(null);
@@ -28,8 +30,11 @@ async function remove(entry: BlacklistEntry) {
       body: { company_norm: entry.company_norm },
     });
     if (!data) return;
+    const boards = data.boards_unblocked
+      ? `, ${data.boards_unblocked} ${data.boards_unblocked === 1 ? "board" : "boards"} collected again`
+      : "";
     announce(
-      `${entry.company} is off the blacklist: ${data.restored} ${data.restored === 1 ? "job" : "jobs"} back`,
+      `${entry.company} is off the blacklist: ${data.restored} ${data.restored === 1 ? "job" : "jobs"} back${boards}`,
     );
     await load();
   } catch {
@@ -59,6 +64,7 @@ const day = (iso: string) => iso.slice(0, 10);
             <th>Employer</th>
             <th>Added</th>
             <th>Jobs hidden</th>
+            <th>Company boards</th>
             <th></th>
           </tr>
         </thead>
@@ -67,6 +73,22 @@ const day = (iso: string) => iso.slice(0, 10);
             <td>{{ entry.company }}</td>
             <td>{{ day(entry.added_at) }}</td>
             <td>{{ entry.hidden }}</td>
+            <td class="boards">
+              <span
+                v-for="board in entry.boards"
+                :key="`${board.ats}/${board.slug}`"
+                class="chip board"
+                :class="board.blocked ? 'blocked' : 'collected'"
+                :title="
+                  board.blocked
+                    ? 'No run asks this board again'
+                    : 'Another employer also posts on this board, so it is still collected'
+                "
+              >
+                {{ board.ats }}: {{ board.slug }} ·
+                {{ board.blocked ? "not collected" : "still collected" }}
+              </span>
+            </td>
             <td>
               <button
                 type="button"

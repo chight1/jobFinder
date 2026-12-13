@@ -159,11 +159,12 @@ The runner compares the returned ids with the database: new ids become sightings
 
 A hiring system counts as read for that crawl (settings: crawl_read:lever and so on) only when all its searches finished; one that stopped is taken up at its saved page on the next run, and "--force" reads the crawl again from the first page. "jobfinder discover --ats lever" reads one hiring system and checks only its new boards, without the company lists.
 
-| Tier   | Rule                     | Checked                                       |
-| ------ | ------------------------ | --------------------------------------------- |
-| Active | has open jobs            | nightly                                       |
-| Cold   | exists but has no jobs   | weekly                                        |
-| Dead   | answered 404, 401 or 422 | monthly; dropped after 3 dead months in a row |
+| Tier    | Rule                                  | Checked                                             |
+| ------- | ------------------------------------- | --------------------------------------------------- |
+| Active  | has open jobs                         | nightly                                             |
+| Cold    | exists but has no jobs                | weekly                                              |
+| Dead    | answered 404, 401 or 422              | monthly; dropped after 3 dead months in a row       |
+| Blocked | only blacklisted employers post on it | never, until one of them is taken off the blacklist |
 
 A board moves between tiers after each check. At 1 request a second per hiring system, 10,000 active boards take about 3 hours, and the systems run side by side.
 
@@ -185,7 +186,7 @@ Language never removes a job: jobs that require Japanese are the backup list (se
 
 Employment type never removes a job either: contract and freelance postings stay and show their employment on the card.
 
-**Blacklisted employer.** Remove, rule "blacklisted", when the employer (compared as dedupe compares companies: lower case, legal suffixes gone) is on the blacklist. A job card's Blacklist button adds its employer and hides that employer's stored jobs at once; the Blacklist page lists the employers with how many jobs each hides, and Remove brings the jobs back where they were: a job the model has read is judged again from its facts, one it never read goes to the model queue.
+**Blacklisted employer.** Remove, rule "blacklisted", when the employer (compared as dedupe compares companies: lower case, legal suffixes gone) is on the blacklist. A job card's Blacklist button adds its employer and hides that employer's stored jobs at once; the Blacklist page lists the employers with how many jobs each hides, and Remove brings the jobs back where they were: a job the model has read is judged again from its facts, one it never read goes to the model queue. Blacklisting also blocks each company board that only blacklisted employers post on (tier "blocked"): no run asks it again, so its requests are saved. A board another employer also posts on stays collected. The Blacklist page shows every board a blacklisted employer's jobs came from as "not collected" or "still collected", Remove puts a blocked board back, and each nightly run blocks the boards whose first postings arrived since the last one.
 
 **Queue order.** A code score decides what the model reads first:
 

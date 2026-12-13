@@ -8,7 +8,7 @@ import subprocess
 import sys
 from typing import get_args
 
-from jobfinder import db, score
+from jobfinder import blacklist, db, nightly, score
 from jobfinder.web import api, filters
 
 
@@ -218,13 +218,15 @@ def test_restore_judges_a_read_job_again(client, conn):
 # --- the blacklist ---
 
 
-def _add_job(conn, company: str, company_norm: str, title: str) -> int:
-    """A job the model has not read yet."""
+def _add_job(
+    conn, company: str, company_norm: str, title: str, board: int | None = None
+) -> int:
+    """A job the model has not read yet, seen on a job board or on a company board."""
     now = db.utc_now()
     sighting = conn.execute(
-        "INSERT INTO sightings (source_id, external_id, url, title, company_raw, location_raw, first_seen_at, "
-        "last_seen_at) VALUES ('tokyodev', ?, ?, ?, ?, 'Tokyo', ?, ?)",
-        (title, f"https://example.com/{title}", title, company, now, now),
+        "INSERT INTO sightings (source_id, board_id, external_id, url, title, company_raw, location_raw, "
+        "first_seen_at, last_seen_at) VALUES ('tokyodev', ?, ?, ?, ?, ?, 'Tokyo', ?, ?)",
+        (board, title, f"https://example.com/{title}", title, company, now, now),
     ).lastrowid
     job = conn.execute(
         "INSERT INTO jobs (company_norm, title_norm, city_norm, primary_sighting_id, stage, first_seen_at) "
@@ -243,6 +245,7 @@ def test_blacklisting_an_employer_hides_its_jobs_until_it_is_taken_off(client, c
         "company": "Acme",
         "company_norm": "acme",
         "hidden": 2,
+        "boards_blocked": 0,
     }
     stages = dict(
         conn.execute(
@@ -261,7 +264,7 @@ def test_blacklisting_an_employer_hides_its_jobs_until_it_is_taken_off(client, c
 
     assert client.post(
         "/api/blacklist/remove", json={"company_norm": "acme"}
-    ).json() == {"restored": 2}
+    ).json() == {"restored": 2, "boards_unblocked": 0}
     stages = dict(conn.execute("SELECT id, stage FROM jobs").fetchall())
     assert stages == {
         1: "kept",
@@ -274,6 +277,54 @@ def test_blacklisting_an_employer_hides_its_jobs_until_it_is_taken_off(client, c
         client.post("/api/blacklist/remove", json={"company_norm": "acme"}).status_code
         == 404
     )
+
+
+def _add_board(conn, slug: str) -> int:
+    return conn.execute(
+        "INSERT INTO companies (ats, slug, found_via, tier) VALUES ('greenhouse', ?, 'test', 'active')",
+        (slug,),
+    ).lastrowid
+
+
+def _tiers(conn) -> dict[str, str]:
+    return dict(
+        conn.execute(
+            "SELECT slug, tier FROM companies WHERE found_via = 'test'"
+        ).fetchall()
+    )
+
+
+def test_blacklisting_an_employer_blocks_the_boards_only_it_posts_on(client, conn):
+    own_board = _add_board(conn, "acme")
+    group_board = _add_board(conn, "group")  # Acme and Globex both post here
+    _add_job(conn, "Acme", "acme", "Frontend Engineer", own_board)
+    _add_job(conn, "Acme", "acme", "Data Engineer", group_board)
+    _add_job(conn, "Globex", "globex", "Platform Engineer", group_board)
+
+    assert client.post("/api/jobs/1/blacklist").json()["boards_blocked"] == 1
+    assert _tiers(conn) == {"acme": "blocked", "group": "active"}
+    due = {board["slug"] for board in nightly._due_boards(conn, "greenhouse")}
+    assert "group" in due and "acme" not in due
+    assert client.get("/api/blacklist").json()[0]["boards"] == [
+        {"ats": "greenhouse", "slug": "acme", "blocked": True},
+        {"ats": "greenhouse", "slug": "group", "blocked": False},
+    ]
+
+    unblacklisted = client.post("/api/blacklist/remove", json={"company_norm": "acme"})
+    assert unblacklisted.json()["boards_unblocked"] == 1
+    assert _tiers(conn) == {"acme": "active", "group": "active"}
+
+
+def test_a_board_whose_postings_arrive_after_the_blacklisting_is_blocked_by_the_next_run(
+    client, conn
+):
+    client.post("/api/jobs/1/blacklist")
+    late_board = _add_board(conn, "acme")
+    _add_job(conn, "Acme", "acme", "Frontend Engineer", late_board)
+
+    assert blacklist.sync_boards(conn) == (1, 0)
+    assert _tiers(conn) == {"acme": "blocked"}
+    assert blacklist.sync_boards(conn) == (0, 0)  # and it stays blocked
 
 
 def test_a_job_without_an_employer_cannot_blacklist_one(client, conn):

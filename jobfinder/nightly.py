@@ -93,6 +93,9 @@ def collect(
     """Run every due source (or one), up to parallel_sites at a time. Returns a tally per source."""
     conn = db.connect(cfg.db_path)
     db.sync_sources(conn, cfg.sources_csv)
+    if not dry_run:
+        # A board whose first postings arrived last run may belong to a blacklisted employer.
+        blacklist.sync_boards(conn)
     sources = _due_sources(conn, cfg, only_source)
     fetcher = Fetcher(cfg, run_started=run_started, dry_run=dry_run)
     shared = Shared(
@@ -143,7 +146,7 @@ def _due_sources(
 
 
 def _due_boards(conn: sqlite3.Connection, ats: str) -> list[sqlite3.Row]:
-    """Active and new boards nightly, cold weekly, dead monthly; dropped never."""
+    """Active and new boards nightly, cold weekly, dead monthly; dropped and blocked never."""
     now = datetime.now(UTC)
     week_ago = (now - timedelta(days=7)).isoformat(timespec="seconds")
     month_ago = (now - timedelta(days=30)).isoformat(timespec="seconds")
