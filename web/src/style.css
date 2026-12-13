@@ -394,6 +394,19 @@ a.chip:hover {
 .chip[data-level="1"] {
   border-color: var(--level-red);
 }
+/* A blacklisted employer's company board: red when no run asks it again, yellow when it is still
+   collected because another employer posts there too. The chip's text says which. */
+.boards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.chip.board.blocked {
+  border-color: var(--level-red);
+}
+.chip.board.collected {
+  border-color: var(--level-yellow);
+}
 
 /* Rating: three dots in the card's top-right corner; a rated card gets a colored left edge. */
 .rate {

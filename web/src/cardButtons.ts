@@ -109,7 +109,8 @@ async function restore(job: JobCard): Promise<undefined> {
   announce(`Restored ${job.title}`);
 }
 
-/** Hide every job from this employer, now and in later runs. The Blacklist page brings them back. */
+/** Hide every job from this employer, now and in later runs, and stop collecting the company boards
+ * only blacklisted employers post on. The Blacklist page brings them back. */
 async function blacklistEmployer(job: JobCard): Promise<Undo | undefined> {
   const { data } = await api.POST("/jobs/{job_id}/blacklist", {
     params: { path: { job_id: job.id } },
@@ -120,8 +121,11 @@ async function blacklistEmployer(job: JobCard): Promise<Undo | undefined> {
     removal_rule: "blacklisted",
     removal_quote: data.company,
   });
+  const boards = data.boards_blocked
+    ? `, ${data.boards_blocked} ${data.boards_blocked === 1 ? "board" : "boards"} no longer collected`
+    : "";
   return done(
-    `Blacklisted ${data.company}: ${data.hidden} ${data.hidden === 1 ? "job" : "jobs"} hidden`,
+    `Blacklisted ${data.company}: ${data.hidden} ${data.hidden === 1 ? "job" : "jobs"} hidden${boards}`,
     async () => {
       const { data: off } = await api.POST("/blacklist/remove", {
         body: { company_norm: data.company_norm },
@@ -132,6 +136,8 @@ async function blacklistEmployer(job: JobCard): Promise<Undo | undefined> {
 }
 
 const isBlacklisted = (job: JobCard) => job.removal_rule === "blacklisted";
+const canBlacklist = (job: JobCard) =>
+  Boolean(job.company) && !isBlacklisted(job);
 // A blacklisted job comes back from the Blacklist page, with the rest of its employer's jobs.
 const isRemoved = (job: JobCard) =>
   (job.stage === "removed" || job.stage === "code_removed") &&
@@ -161,10 +167,17 @@ export const CARD_BUTTONS: CardButton[] = [
     shows: isRemoved,
     click: restore,
   },
+  // The label says which of the two a click does, so a board that is blocked (or not) by mistake shows.
   {
     label: "Blacklist",
     hint: "Hide every job from this employer, now and in later runs",
-    shows: (job) => Boolean(job.company) && !isBlacklisted(job),
+    shows: (job) => canBlacklist(job) && !job.from_board,
+    click: blacklistEmployer,
+  },
+  {
+    label: "Blacklist + board",
+    hint: "Hide every job from this employer, and stop collecting its company board",
+    shows: (job) => canBlacklist(job) && job.from_board,
     click: blacklistEmployer,
   },
 ];

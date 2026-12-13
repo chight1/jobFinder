@@ -56,3 +56,20 @@ test("a card shows only the buttons whose rule holds", () => {
   ]);
   expect(shown("rejected", "extract_failed")).toEqual(["Rejected"]);
 });
+
+test("the Blacklist button says when it also blocks the company board", () => {
+  const blacklistLabels = (from_board: boolean) =>
+    CARD_BUTTONS.filter((b) =>
+      b.shows({
+        status: "none",
+        stage: "kept",
+        company: "Acme",
+        from_board,
+      } as JobCard),
+    )
+      .map((b) => b.label)
+      .filter((label) => label.startsWith("Blacklist"));
+
+  expect(blacklistLabels(false)).toEqual(["Blacklist"]);
+  expect(blacklistLabels(true)).toEqual(["Blacklist + board"]);
+});

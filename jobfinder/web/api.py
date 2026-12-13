@@ -33,7 +33,9 @@ Status = Literal[
 Rating = Literal["green", "yellow", "red"]
 MAX_JOBS = 500  # a page this long is already more than anyone reads; filters narrow it
 _JOB_COLUMNS = """
-    SELECT j.*, s.title, s.company_raw, s.location_raw, s.url, src.name AS source_name
+    SELECT j.*, s.title, s.company_raw, s.location_raw, s.url, src.name AS source_name,
+           EXISTS (SELECT 1 FROM sightings seen WHERE seen.job_id = j.id AND seen.board_id IS NOT NULL)
+               AS from_board
     FROM jobs j
     JOIN sightings s ON s.id = j.primary_sighting_id
     JOIN sources src ON src.id = s.source_id
@@ -140,6 +142,9 @@ class JobCard(BaseModel):
     others: list[Link] = Field(description="Other places the same job was seen")
     probably_same: list[int] = Field(
         description="Jobs judged probably the same position"
+    )
+    from_board: bool = Field(
+        description="Seen on a company's own board, which blacklisting the employer can block"
     )
     skills: list[SkillChip]
 
@@ -412,6 +417,14 @@ class Restored(BaseModel):
     )
 
 
+class BlacklistedBoard(BaseModel):
+    ats: str = Field(description="The hiring system the board is on")
+    slug: str
+    blocked: bool = Field(
+        description="No run asks this board again. False when another employer also posts on it"
+    )
+
+
 class BlacklistEntry(BaseModel):
     company_norm: str = Field(
         description="The employer as dedupe compares it; the key to remove it by"
@@ -419,6 +432,9 @@ class BlacklistEntry(BaseModel):
     company: str
     added_at: str
     hidden: int = Field(description="Jobs from this employer the blacklist hides")
+    boards: list[BlacklistedBoard] = Field(
+        description="The company boards this employer's jobs came from"
+    )
 
 
 class Blacklisted(BaseModel):
@@ -427,6 +443,9 @@ class Blacklisted(BaseModel):
         description="The blacklist's key, to take the employer off again"
     )
     hidden: int = Field(description="Stored jobs from this employer that were hidden")
+    boards_blocked: int = Field(
+        description="Company boards no run asks again, since only blacklisted employers post on them"
+    )
 
 
 class Unblacklist(BaseModel):
@@ -435,6 +454,7 @@ class Unblacklist(BaseModel):
 
 class Unblacklisted(BaseModel):
     restored: int = Field(description="Jobs that came back")
+    boards_unblocked: int = Field(description="Company boards the runs ask again")
 
 
 # --- shared by the endpoints ------------------------------------------------------------------------
@@ -665,6 +685,7 @@ def create_api(cfg: Config, gazetteer: Callable[[], Gazetteer]) -> FastAPI:
             source=row["source_name"],
             others=others,
             probably_same=probably_same,
+            from_board=bool(row["from_board"]),
             skills=[
                 SkillChip(
                     name=s,
@@ -990,8 +1011,8 @@ def create_api(cfg: Config, gazetteer: Callable[[], Gazetteer]) -> FastAPI:
 
     @api.post("/jobs/{job_id}/blacklist")
     def blacklist_employer(job_id: int, conn: Conn) -> Blacklisted:
-        """Blacklist this job's employer: its jobs are hidden now, and the ones later runs find are
-        code-removed."""
+        """Blacklist this job's employer: its jobs are hidden now, the ones later runs find are
+        code-removed, and a company board only blacklisted employers post on is no longer collected."""
         job = conn.execute(
             "SELECT j.company_norm, s.company_raw FROM jobs j JOIN sightings s ON s.id = j.primary_sighting_id "
             "WHERE j.id = ?",
@@ -1001,18 +1022,24 @@ def create_api(cfg: Config, gazetteer: Callable[[], Gazetteer]) -> FastAPI:
             raise HTTPException(404, f"no job #{job_id}")
         if not job["company_norm"]:
             raise HTTPException(400, "this job names no employer")
-        hidden = blacklist.add(conn, job["company_norm"], job["company_raw"])
+        added = blacklist.add(conn, job["company_norm"], job["company_raw"])
         return Blacklisted(
-            company=job["company_raw"], company_norm=job["company_norm"], hidden=hidden
+            company=job["company_raw"],
+            company_norm=job["company_norm"],
+            hidden=added.hidden,
+            boards_blocked=added.boards_blocked,
         )
 
     @api.post("/blacklist/remove")
     def unblacklist(body: Unblacklist, conn: Conn) -> Unblacklisted:
-        """Take an employer off the blacklist; its jobs come back where they were."""
-        restored = blacklist.remove(conn, cfg, gazetteer(), body.company_norm)
-        if restored is None:
+        """Take an employer off the blacklist; its jobs come back where they were and its boards are
+        collected again."""
+        removed = blacklist.remove(conn, cfg, gazetteer(), body.company_norm)
+        if removed is None:
             raise HTTPException(404, "that employer is not on the blacklist")
-        return Unblacklisted(restored=restored)
+        return Unblacklisted(
+            restored=removed.restored, boards_unblocked=removed.boards_unblocked
+        )
 
     # --- skills ---
 
